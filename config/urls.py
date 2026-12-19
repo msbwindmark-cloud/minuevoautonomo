@@ -10,8 +10,15 @@ def health(request):
     return JsonResponse({'status': 'ok'})
 
 
+def modelos_api(request):
+    """Stub vacío para sondas locales que buscan una API tipo OpenAI."""
+    return JsonResponse({'object': 'list', 'data': []})
+
+
 urlpatterns = [
     path('health/', health, name='health'),
+    path('v1/models', modelos_api),
+    path('v1/models/', modelos_api),
     path('admin/', admin.site.urls),
     path('', include('usuarios.urls')),
     path('facturacion/', include('facturacion.urls')),
