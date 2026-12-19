@@ -17,20 +17,23 @@
 {% block content %}
 <div class="card shadow-sm mb-4">
     <div class="card-body">
-        <div class="row g-3 align-items-center">
-            <div class="col-12 col-md-8">
-                <label class="form-label fw-bold small text-muted mb-1">Buscar gasto</label>
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-12 col-md-7 col-lg-6">
+                <label for="buscar-gasto" class="form-label fw-bold small text-muted mb-1">Buscar gasto</label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="bi bi-search"></i></span>
-                    <input type="text" name="q" class="form-control" placeholder="Proveedor o categoría" value="{{ query }}">
+                    <input type="text" id="buscar-gasto" name="q" class="form-control" placeholder="Proveedor o categoría" value="{{ query }}">
                 </div>
             </div>
-            <div class="col-12 col-md-4 d-grid">
-                <a href="{% url 'facturacion:lista_gastos' %}?q={{ query }}" class="btn btn-outline-secondary w-100">
-                    <i class="bi bi-arrow-clockwise me-1"></i> Limpiar
+            <div class="col-12 col-md-auto">
+                <button type="submit" class="btn btn-primary">Buscar</button>
+                {% if query %}
+                <a href="{% url 'facturacion:lista_gastos' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-lg me-1"></i> Limpiar
                 </a>
+                {% endif %}
             </div>
-        </div>
+        </form>
     </div>
 </div>
 

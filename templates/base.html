@@ -253,6 +253,48 @@
             icono.className = icono.className.includes('bi-eye-slash') ? 'bi bi-eye' : 'bi bi-eye-slash';
         }
     });
+
+    // Búsqueda AJAX reutilizable:
+    // <form class="js-busqueda-ajax" data-ajax-target="#tabla-x"> ... </form>
+    document.querySelectorAll('form.js-busqueda-ajax').forEach(function (formulario) {
+        const selector = formulario.dataset.ajaxTarget;
+        const objetivo = selector ? document.querySelector(selector) : null;
+        if (!objetivo) return;
+        let temporizador = null;
+
+        function buscar() {
+            const url = new URL(window.location.href);
+            new FormData(formulario).forEach(function (valor, clave) {
+                if (valor) { url.searchParams.set(clave, valor); } else { url.searchParams.delete(clave); }
+            });
+            url.searchParams.delete('page');
+            window.history.replaceState({}, '', url);
+            fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(function (respuesta) { return respuesta.text(); })
+                .then(function (texto) {
+                    const doc = new DOMParser().parseFromString(texto, 'text/html');
+                    const nueva = doc.querySelector(selector);
+                    if (nueva) { objetivo.innerHTML = nueva.innerHTML; }
+                });
+        }
+
+        formulario.addEventListener('input', function () {
+            clearTimeout(temporizador);
+            temporizador = setTimeout(buscar, 300);
+        });
+        formulario.addEventListener('submit', function (evento) {
+            evento.preventDefault();
+            clearTimeout(temporizador);
+            buscar();
+        });
+        const limpiar = formulario.querySelector('[data-limpiar]');
+        if (limpiar) {
+            limpiar.addEventListener('click', function () {
+                formulario.querySelectorAll('input[type="text"]').forEach(function (i) { i.value = ''; });
+                buscar();
+            });
+        }
+    });
 </script>
 {% block extra_js %}{% endblock %}
 </body>
