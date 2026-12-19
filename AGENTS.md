@@ -13,6 +13,12 @@ subvenciones, herramientas fiscales, copias de seguridad y auditoría.
 - Django 6.0.5 · SQLite · Parque: Bootstrap 5.3 (Bootswatch Materia) local en `static/vendor/`
 - Configuración por `.env` del proyecto (`load_dotenv(BASE_DIR / '.env', override=True)`)
 
+## Documentación
+- `docs/INFRAESTRUCTURA.md` - cómo montar LiveReload (`manage.py dev`), WhiteNoise para
+  producción y la copia de seguridad por email (BD en ZIP). Reutilizable en otras apps.
+- `docs/HISTORIAL.md` - registro cronológico de todos los cambios.
+- `AGENTS.md` (este archivo) - convenciones y estado general del proyecto.
+
 ## Comandos
 ```
 .\venv\Scripts\python.exe manage.py dev                  # runserver + LiveReload (usar en local)
