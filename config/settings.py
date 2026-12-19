@@ -8,7 +8,8 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Cargar variables de entorno desde .env (siempre del proyecto, no del PC)
-load_dotenv(BASE_DIR / '.env')
+# override=True hace que el .env del proyecto sobrescriba variables del sistema (Windows)
+load_dotenv(BASE_DIR / '.env', override=True)
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
