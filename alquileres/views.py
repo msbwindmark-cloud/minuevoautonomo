@@ -6,6 +6,7 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.utils import timezone
 
 from .models import Inmueble, Contrato
+from .forms import InmuebleForm
 
 
 # ============================================================
@@ -34,26 +35,14 @@ def lista_inmuebles(request):
 @login_required
 def crear_inmueble(request):
     if request.method == 'POST':
-        # Procesar formulario simple
-        titulo = request.POST.get('titulo')
-        descripcion = request.POST.get('descripcion')
-        tipo = request.POST.get('tipo')
-        direccion = request.POST.get('direccion')
-        codigo_postal = request.POST.get('codigo_postal')
-        poblacion = request.POST.get('poblacion')
-        provincia = request.POST.get('provincia')
-        superficie = request.POST.get('superficie')
-        precio_mes = request.POST.get('precio_mes')
-
-        inmueble = Inmueble.objects.create(
-            titulo=titulo, descripcion=descripcion, tipo=tipo,
-            direccion=direccion, codigo_postal=codigo_postal,
-            poblacion=poblacion, provincia=provincia,
-            superficie=superficie, precio_mes=precio_mes,
-        )
-        messages.success(request, f'Inmueble {inmueble.titulo} creado correctamente.')
-        return redirect('alquileres:lista_inmuebles')
-    return render(request, 'alquileres/form_inmueble.html', {'accion': 'Crear'})
+        form = InmuebleForm(request.POST)
+        if form.is_valid():
+            inmueble = form.save()
+            messages.success(request, f'Inmueble {inmueble.titulo} creado correctamente.')
+            return redirect('alquileres:lista_inmuebles')
+    else:
+        form = InmuebleForm()
+    return render(request, 'alquileres/form_inmueble.html', {'form': form, 'accion': 'Crear'})
 
 
 @login_required
