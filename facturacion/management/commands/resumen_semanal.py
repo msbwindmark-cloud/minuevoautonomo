@@ -18,7 +18,6 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         hoy = timezone.now().date()
         hace_7 = hoy - timedelta(days=7)
-        en_7 = hoy + timedelta(days=7)
 
         facturas_pagadas = Factura.objects.filter(estado='PAGA', fecha_expedicion__gte=hace_7)
         facturas_pendientes = Factura.objects.filter(estado='EMITIDA')
@@ -35,17 +34,17 @@ class Command(BaseCommand):
         lineas = [
             f'Resumen semanal ({hace_7.strftime("%d/%m/%Y")} - {hoy.strftime("%d/%m/%Y")})',
             '',
-            f'Cobrado esta semana: {cobrado:.2f} € ({facturas_pagadas.count()} facturas)',
-            f'Pendiente de cobro: {pendiente:.2f} € ({facturas_pendientes.count()} facturas)',
-            f'Gastos registrados esta semana: {gastos:.2f} € ({gastos_semana.count()} gastos)',
+            f'Cobrado esta semana: {cobrado:.2f} EUR ({facturas_pagadas.count()} facturas)',
+            f'Pendiente de cobro: {pendiente:.2f} EUR ({facturas_pendientes.count()} facturas)',
+            f'Gastos registrados esta semana: {gastos:.2f} EUR ({gastos_semana.count()} gastos)',
             '',
-            f'Convocatorias que vencen en 30 días: {convocatorias.count()}',
+            f'Convocatorias que vencen en 30 dias: {convocatorias.count()}',
         ]
         for c in convocatorias[:10]:
             lineas.append(f' - {c.titulo} (hasta {c.fecha_limite_solicitud.strftime("%d/%m/%Y")})')
 
         lineas.append('')
-        lineas.append(f'Contratos que vencen en 30 días: {contratos.count()}')
+        lineas.append(f'Contratos que vencen en 30 dias: {contratos.count()}')
         for c in contratos[:10]:
             lineas.append(f' - {c.inmueble.titulo} (hasta {c.fecha_fin.strftime("%d/%m/%Y")})')
 
@@ -57,10 +56,24 @@ class Command(BaseCommand):
             self.stdout.write(self.style.WARNING('No hay superusuarios con email.'))
             return
 
-        EmailMessage(
-            subject=f'Resumen semanal Gestión Autónomos ({hoy.strftime("%d/%m/%Y")})',
-            body=cuerpo,
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            to=destinatarios,
-        ).send(fail_silently=False)
-        self.stdout.write(self.style.SUCCESS(f'Resumen enviado a {", ".join(destinatarios)}'))
+        asunto = f'Resumen semanal Gestion Autonomos ({hoy.strftime("%d/%m/%Y")})'
+        try:
+            EmailMessage(
+                subject=asunto,
+                body=cuerpo,
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                to=destinatarios,
+            ).send(fail_silently=False)
+            try:
+                from usuarios.email_log import registrar_email
+                registrar_email(tipo='RESUMEN', destinatarios=destinatarios, asunto=asunto, estado='OK')
+            except Exception:
+                pass
+            self.stdout.write(self.style.SUCCESS(f'Resumen enviado a {", ".join(destinatarios)}'))
+        except Exception as error:
+            try:
+                from usuarios.email_log import registrar_email
+                registrar_email(tipo='RESUMEN', destinatarios=destinatarios, asunto=asunto, estado='ERROR', error=str(error))
+            except Exception:
+                pass
+            raise

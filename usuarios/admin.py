@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
-from .models import Usuario, AuditLog, DestinatarioCopia, SolicitudAlta
+from .models import Usuario, AuditLog, DestinatarioCopia, SolicitudAlta, EmailLog
 
 
 @admin.register(Usuario)
@@ -51,3 +51,11 @@ class SolicitudAltaAdmin(admin.ModelAdmin):
     list_filter = ('estado',)
     search_fields = ('nombre', 'apellidos', 'email')
     readonly_fields = ('creado_en', 'revisado_en', 'revisado_por')
+
+
+@admin.register(EmailLog)
+class EmailLogAdmin(admin.ModelAdmin):
+    list_display = ('fecha_hora', 'tipo', 'destinatarios', 'asunto', 'estado', 'usuario')
+    list_filter = ('tipo', 'estado')
+    search_fields = ('destinatarios', 'asunto', 'error')
+    readonly_fields = ('fecha_hora', 'tipo', 'destinatarios', 'asunto', 'estado', 'error', 'usuario')

@@ -428,11 +428,12 @@ def crear_zip_bd():
     return buffer.getvalue()
 
 
-def enviar_copia_seguridad(destinatarios=None):
-    """Envía la BD comprimida por email. Devuelve la lista de destinatarios usados."""
+def enviar_copia_seguridad(destinatarios=None, usuario=None):
+    """Env?a la BD comprimida por email. Devuelve la lista de destinatarios usados."""
     from django.conf import settings
     from django.core.mail import EmailMessage
 
+    from .email_log import registrar_email
     from .models import DestinatarioCopia
 
     if destinatarios is None:
@@ -443,17 +444,23 @@ def enviar_copia_seguridad(destinatarios=None):
         return []
 
     sello = timezone.localtime().strftime('%Y%m%d_%H%M%S')
-    email = EmailMessage(
-        subject=f'Copia de seguridad Gestión Autónomos · {sello}',
-        body=(
-            'Adjunto la copia comprimida de la base de datos de Gestión Autónomos.'
-            '\n\nGuarda este archivo en un lugar seguro.'
-        ),
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        to=destinatarios,
-    )
-    email.attach(f'copia_seguridad_{sello}.zip', crear_zip_bd(), 'application/zip')
-    email.send(fail_silently=False)
+    asunto = f'Copia de seguridad Gesti?n Aut?nomos - {sello}'
+    try:
+        email = EmailMessage(
+            subject=asunto,
+            body=(
+                'Adjunto la copia comprimida de la base de datos de Gesti?n Aut?nomos.'
+                '\n\nGuarda este archivo en un lugar seguro.'
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            to=destinatarios,
+        )
+        email.attach(f'copia_seguridad_{sello}.zip', crear_zip_bd(), 'application/zip')
+        email.send(fail_silently=False)
+        registrar_email(tipo='COPIA', destinatarios=destinatarios, asunto=asunto, estado='OK', usuario=usuario)
+    except Exception as error:
+        registrar_email(tipo='COPIA', destinatarios=destinatarios, asunto=asunto, estado='ERROR', error=str(error), usuario=usuario)
+        raise
     return destinatarios
 
 
@@ -489,7 +496,7 @@ def copias_seguridad(request):
         accion = request.POST.get('accion')
         if accion == 'enviar':
             try:
-                enviados = enviar_copia_seguridad()
+                enviados = enviar_copia_seguridad(usuario=request.user)
                 if enviados:
                     messages.success(request, f'Copia de seguridad enviada a: {", ".join(enviados)}')
                     registrar_auditoria(
@@ -526,6 +533,27 @@ def copias_seguridad(request):
 # ============================================================
 # AUDITORÍA
 # ============================================================
+
+@login_required
+def historial_emails(request):
+    """Historial de emails enviados (solo superusuario)."""
+    if not request.user.es_superusuario:
+        messages.error(request, 'Solo un superusuario puede ver el historial de emails.')
+        return redirect('usuarios:dashboard')
+    from .models import EmailLog
+    qs = EmailLog.objects.select_related('usuario').all()
+    q = request.GET.get('q', '').strip()
+    tipo = request.GET.get('tipo', '')
+    if q:
+        qs = qs.filter(Q(destinatarios__icontains=q) | Q(asunto__icontains=q) | Q(error__icontains=q))
+    if tipo:
+        qs = qs.filter(tipo=tipo)
+    paginator = Paginator(qs, 20)
+    registros = paginator.get_page(request.GET.get('page'))
+    return render(request, 'usuarios/historial_emails.html', {
+        'registros': registros, 'q': q, 'tipo': tipo, 'tipos': EmailLog.TIPO_CHOICES,
+    })
+
 
 @login_required
 def auditoria(request):

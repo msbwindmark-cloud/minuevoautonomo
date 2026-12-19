@@ -230,3 +230,39 @@ class SolicitudAlta(models.Model):
 
     def __str__(self):
         return f'{self.nombre} {self.apellidos} ({self.email}) - {self.get_estado_display()}'
+
+
+class EmailLog(models.Model):
+    """Registro de emails enviados por la aplicación."""
+
+    TIPO_CHOICES = [
+        ('COBRO', 'Cobro'),
+        ('RECORDATORIO', 'Recordatorio'),
+        ('RESUMEN', 'Resumen semanal'),
+        ('COPIA', 'Copia de seguridad'),
+        ('SOLICITUD', 'Solicitud de alta'),
+        ('OTRO', 'Otro'),
+    ]
+    ESTADO_CHOICES = [
+        ('OK', 'Enviado'),
+        ('ERROR', 'Error'),
+    ]
+
+    fecha_hora = models.DateTimeField(auto_now_add=True)
+    tipo = models.CharField(max_length=20, choices=TIPO_CHOICES, default='OTRO')
+    destinatarios = models.TextField()
+    asunto = models.CharField(max_length=255)
+    estado = models.CharField(max_length=10, choices=ESTADO_CHOICES, default='OK')
+    error = models.TextField(blank=True)
+    usuario = models.ForeignKey(
+        Usuario, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='emails_enviados'
+    )
+
+    class Meta:
+        verbose_name = 'Email enviado'
+        verbose_name_plural = 'Emails enviados'
+        ordering = ['-fecha_hora']
+
+    def __str__(self):
+        return f'[{self.get_tipo_display()}] {self.asunto} -> {self.destinatarios}'
