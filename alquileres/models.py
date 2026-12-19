@@ -40,6 +40,8 @@ class Inmueble(models.Model):
     )
     fecha_alta = models.DateField(default=timezone.now, verbose_name='Fecha de alta')
     activo = models.BooleanField(default=True, verbose_name='Activo')
+    borrado = models.BooleanField(default=False, verbose_name='En papelera')
+    borrado_en = models.DateTimeField(null=True, blank=True, verbose_name='Borrado en')
 
     class Meta:
         verbose_name = 'Inmueble'
@@ -75,6 +77,9 @@ class Contrato(models.Model):
     )
     fecha_creacion = models.DateTimeField(auto_now_add=True, verbose_name='Fecha de creación')
     fecha_actualizacion = models.DateTimeField(auto_now=True, verbose_name='Fecha de actualización')
+
+    borrado = models.BooleanField(default=False, verbose_name='En papelera')
+    borrado_en = models.DateTimeField(null=True, blank=True, verbose_name='Borrado en')
 
     class Meta:
         verbose_name = 'Contrato'

@@ -59,13 +59,13 @@ def crear_inmueble(request):
 
 @login_required
 def detalle_inmueble(request, pk):
-    inmueble = get_object_or_404(Inmueble, pk=pk)
+    inmueble = get_object_or_404(Inmueble, pk=pk, borrado=False)
     return render(request, 'alquileres/detalle_inmueble.html', {'inmueble': inmueble})
 
 
 @login_required
 def editar_inmueble(request, pk):
-    inmueble = get_object_or_404(Inmueble, pk=pk)
+    inmueble = get_object_or_404(Inmueble, pk=pk, borrado=False)
     if request.method == 'POST':
         form = InmuebleForm(request.POST, instance=inmueble)
         if form.is_valid():
@@ -149,7 +149,7 @@ def crear_contrato(request):
 
 @login_required
 def detalle_contrato(request, pk):
-    contrato = get_object_or_404(Contrato, pk=pk)
+    contrato = get_object_or_404(Contrato, pk=pk, borrado=False)
     return render(request, 'alquileres/detalle_contrato.html', {'contrato': contrato})
 
 
@@ -157,7 +157,7 @@ def detalle_contrato(request, pk):
 def editar_contrato(request, pk):
     from .forms import ContratoForm
 
-    contrato = get_object_or_404(Contrato, pk=pk)
+    contrato = get_object_or_404(Contrato, pk=pk, borrado=False)
     if request.method == 'POST':
         form = ContratoForm(request.POST, instance=contrato)
         if form.is_valid():

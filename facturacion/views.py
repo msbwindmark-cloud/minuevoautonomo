@@ -34,7 +34,7 @@ from django.forms import modelformset_factory
 @login_required
 def lista_clientes(request):
     query = request.GET.get('q', '').strip()
-    qs = Cliente.objects.all()
+    qs = Cliente.objects.filter(borrado=False)
     if query:
         qs = qs.filter(
             Q(nombre__icontains=query)
@@ -67,7 +67,7 @@ def crear_cliente(request):
 @login_required
 def detalle_cliente(request, pk):
     """Ficha 360 del cliente: datos, totales y facturas."""
-    cliente = get_object_or_404(Cliente, pk=pk)
+    cliente = get_object_or_404(Cliente, pk=pk, borrado=False)
     facturas = cliente.facturas.all().order_by('-fecha_expedicion', '-id')
     total_facturado = sum((f.total for f in facturas.exclude(estado__in=['BORRADOR', 'ANULADA'])), Decimal('0.00'))
     total_pendiente = sum((f.total for f in facturas.filter(estado='EMITIDA')), Decimal('0.00'))
@@ -97,10 +97,12 @@ def editar_cliente(request, pk):
 
 @login_required
 def eliminar_cliente(request, pk):
-    cliente = get_object_or_404(Cliente, pk=pk)
+    cliente = get_object_or_404(Cliente, pk=pk, borrado=False)
     if request.method == 'POST':
-        cliente.delete()
-        messages.success(request, 'Cliente eliminado correctamente.')
+        cliente.borrado = True
+        cliente.borrado_en = timezone.now()
+        cliente.save(update_fields=['borrado', 'borrado_en'])
+        messages.success(request, 'Cliente movido a la papelera.')
         return redirect('facturacion:lista_clientes')
     return render(request, 'facturacion/confirmar_eliminar.html', {'objeto': cliente, 'tipo': 'cliente'})
 
@@ -458,6 +460,17 @@ def papelera(request):
             obj = get_object_or_404(Factura, pk=pk, borrado=True)
         elif tipo == 'gasto':
             obj = get_object_or_404(Gasto, pk=pk, borrado=True)
+        elif tipo == 'cliente':
+            obj = get_object_or_404(Cliente, pk=pk, borrado=True)
+        elif tipo == 'inmueble':
+            from alquileres.models import Inmueble
+            obj = get_object_or_404(Inmueble, pk=pk, borrado=True)
+        elif tipo == 'contrato':
+            from alquileres.models import Contrato
+            obj = get_object_or_404(Contrato, pk=pk, borrado=True)
+        elif tipo == 'convocatoria':
+            from subvenciones.models import Convocatoria
+            obj = get_object_or_404(Convocatoria, pk=pk, borrado=True)
         else:
             return redirect('facturacion:papelera')
         if accion == 'restaurar':
@@ -470,9 +483,18 @@ def papelera(request):
             messages.success(request, 'Elemento eliminado definitivamente.')
         return redirect('facturacion:papelera')
 
+    from alquileres.models import Inmueble, Contrato
+    from subvenciones.models import Convocatoria
     facturas = Factura.objects.filter(borrado=True).select_related('cliente').order_by('-borrado_en')
     gastos = Gasto.objects.filter(borrado=True).order_by('-borrado_en')
-    return render(request, 'facturacion/papelera.html', {'facturas': facturas, 'gastos': gastos})
+    clientes = Cliente.objects.filter(borrado=True).order_by('-borrado_en')
+    inmuebles = Inmueble.objects.filter(borrado=True).order_by('-borrado_en')
+    contratos = Contrato.objects.filter(borrado=True).select_related('inmueble').order_by('-borrado_en')
+    convocatorias = Convocatoria.objects.filter(borrado=True).order_by('-borrado_en')
+    return render(request, 'facturacion/papelera.html', {
+        'facturas': facturas, 'gastos': gastos, 'clientes': clientes,
+        'inmuebles': inmuebles, 'contratos': contratos, 'convocatorias': convocatorias,
+    })
 
 
 # ============================================================

@@ -430,7 +430,7 @@ def buscar_global(request):
         facturas = Factura.objects.filter(
             Q(numero__icontains=q) | Q(serie__icontains=q) | Q(cliente__nombre__icontains=q)
         ).select_related('cliente').order_by('-fecha_expedicion')[:8]
-        clientes = Cliente.objects.filter(
+        clientes = Cliente.objects.filter(borrado=False).filter(
             Q(nombre__icontains=q) | Q(nif_cif__icontains=q) | Q(email__icontains=q)
         ).order_by('nombre')[:8]
         gastos = Gasto.objects.filter(

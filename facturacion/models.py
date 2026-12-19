@@ -47,6 +47,8 @@ class Cliente(models.Model):
         max_length=40, unique=True, blank=True,
         verbose_name='Token del portal del cliente'
     )
+    borrado = models.BooleanField(default=False, verbose_name='En papelera')
+    borrado_en = models.DateTimeField(null=True, blank=True, verbose_name='Borrado en')
 
     class Meta:
         verbose_name = 'Cliente'

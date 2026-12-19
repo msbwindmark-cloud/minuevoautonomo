@@ -18,7 +18,7 @@ def lista_convocatorias(request):
     from decimal import Decimal, InvalidOperation
 
     query = request.GET.get('q', '').strip()
-    qs = Convocatoria.objects.all()
+    qs = Convocatoria.objects.filter(borrado=False)
     if query:
         condiciones = (
             Q(titulo__icontains=query)
@@ -69,7 +69,7 @@ def crear_convocatoria(request):
 def editar_convocatoria(request, pk):
     from .forms import ConvocatoriaForm
 
-    convocatoria = get_object_or_404(Convocatoria, pk=pk)
+    convocatoria = get_object_or_404(Convocatoria, pk=pk, borrado=False)
     if request.method == 'POST':
         form = ConvocatoriaForm(request.POST, instance=convocatoria)
         if form.is_valid():
@@ -83,7 +83,7 @@ def editar_convocatoria(request, pk):
 
 @login_required
 def detalle_convocatoria(request, pk):
-    convocatoria = get_object_or_404(Convocatoria, pk=pk)
+    convocatoria = get_object_or_404(Convocatoria, pk=pk, borrado=False)
     return render(request, 'subvenciones/detalle_convocatoria.html', {'convocatoria': convocatoria})
 
 

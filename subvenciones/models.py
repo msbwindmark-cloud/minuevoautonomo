@@ -41,6 +41,8 @@ class Convocatoria(models.Model):
     requisitos = models.TextField(blank=True, verbose_name='Requisitos')
     creado_en = models.DateTimeField(auto_now_add=True, verbose_name='Creado en')
     actualizado_en = models.DateTimeField(auto_now=True, verbose_name='Actualizado en')
+    borrado = models.BooleanField(default=False, verbose_name='En papelera')
+    borrado_en = models.DateTimeField(null=True, blank=True, verbose_name='Borrado en')
 
     class Meta:
         verbose_name = 'Convocatoria'
