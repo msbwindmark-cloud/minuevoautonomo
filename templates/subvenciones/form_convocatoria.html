@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ accion }} convocatoria{% endblock %}
+{% block page_title %}{{ accion }} convocatoria{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="card-title mb-0">{{ accion }} convocatoria</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {{ form.non_field_errors }}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">{{ form.titulo.label }}</label>
+                        {{ form.titulo }}
+                        {{ form.titulo.errors }}
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ form.entidad_Convocante.label }}</label>
+                            {{ form.entidad_Convocante }}
+                            {{ form.entidad_Convocante.errors }}
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">{{ form.class_convocatoria.label }}</label>
+                            {{ form.class_convocatoria }}
+                            {{ form.class_convocatoria.errors }}
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">{{ form.estado.label }}</label>
+                            {{ form.estado }}
+                            {{ form.estado.errors }}
+                        </div>
+                    </div>
+                    <div class="row g-3 mt-1">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">{{ form.fecha_publicacion.label }}</label>
+                            {{ form.fecha_publicacion }}
+                            {{ form.fecha_publicacion.errors }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">{{ form.fecha_limite_solicitud.label }}</label>
+                            {{ form.fecha_limite_solicitud }}
+                            {{ form.fecha_limite_solicitud.errors }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">{{ form.importe_total.label }}</label>
+                            {{ form.importe_total }}
+                            {{ form.importe_total.errors }}
+                        </div>
+                    </div>
+                    <div class="mb-3 mt-3">
+                        <label class="form-label fw-semibold">{{ form.descripcion.label }}</label>
+                        {{ form.descripcion }}
+                        {{ form.descripcion.errors }}
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">{{ form.requisitos.label }}</label>
+                        {{ form.requisitos }}
+                        {{ form.requisitos.errors }}
+                    </div>
+                    <button type="submit" class="btn btn-primary">{{ accion }} convocatoria</button>
+                    <a href="{% url 'subvenciones:lista_convocatorias' %}" class="btn btn-secondary">Cancelar</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

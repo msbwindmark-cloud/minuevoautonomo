@@ -26,9 +26,9 @@
                     {% endif %}
                     
                     <div class="mb-3">
-                        <label class="form-label">{{ form.titulo_inmueble.label }}</label>
-                        {{ form.titulo_inmueble }}
-                        {{ form.titulo_inmueble.errors }}
+                        <label class="form-label">{{ form.inmueble.label }}</label>
+                        {{ form.inmueble }}
+                        {{ form.inmueble.errors }}
                     </div>
                     
                     <div class="row g-3">
@@ -61,6 +61,12 @@
                         <label class="form-label">{{ form.titular.label }}</label>
                         {{ form.titular }}
                         {{ form.titular.errors }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">{{ form.estado.label }}</label>
+                        {{ form.estado }}
+                        {{ form.estado.errors }}
                     </div>
                     
                     <button type="submit" class="btn btn-primary w-100 mt-3">{{ accion }}</button>

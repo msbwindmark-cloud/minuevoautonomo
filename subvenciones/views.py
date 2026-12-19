@@ -52,26 +52,33 @@ def lista_convocatorias(request):
 
 @login_required
 def crear_convocatoria(request):
-    if request.method == 'POST':
-        titulo = request.POST.get('titulo')
-        descripcion = request.POST.get('descripcion')
-        entidad = request.POST.get('entidad')
-        class_conv = request.POST.get('class_convocatoria')
-        fecha_limite = request.POST.get('fecha_limite')
-        importe = request.POST.get('importe_total')
-        requisitos = request.POST.get('requisitos')
+    from .forms import ConvocatoriaForm
 
-        Convocatoria.objects.create(
-            titulo=titulo, descripcion=descripcion,
-            entidad_Convocante=entidad,
-            class_convocatoria=class_conv,
-            fecha_limite_solicitud=fecha_limite,
-            importe_total=importe,
-            requisitos=requisitos,
-        )
-        messages.success(request, 'Convocatoria creada correctamente.')
-        return redirect('subvenciones:lista_convocatorias')
-    return render(request, 'subvenciones/form_convocatoria.html', {'accion': 'Crear'})
+    if request.method == 'POST':
+        form = ConvocatoriaForm(request.POST)
+        if form.is_valid():
+            convocatoria = form.save()
+            messages.success(request, f'Convocatoria {convocatoria.titulo} creada correctamente.')
+            return redirect('subvenciones:lista_convocatorias')
+    else:
+        form = ConvocatoriaForm()
+    return render(request, 'subvenciones/form_convocatoria.html', {'form': form, 'accion': 'Crear'})
+
+
+@login_required
+def editar_convocatoria(request, pk):
+    from .forms import ConvocatoriaForm
+
+    convocatoria = get_object_or_404(Convocatoria, pk=pk)
+    if request.method == 'POST':
+        form = ConvocatoriaForm(request.POST, instance=convocatoria)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f'Convocatoria {convocatoria.titulo} actualizada correctamente.')
+            return redirect('subvenciones:detalle_convocatoria', pk=convocatoria.pk)
+    else:
+        form = ConvocatoriaForm(instance=convocatoria)
+    return render(request, 'subvenciones/form_convocatoria.html', {'form': form, 'accion': 'Editar'})
 
 
 @login_required

@@ -150,3 +150,19 @@ def crear_contrato(request):
 def detalle_contrato(request, pk):
     contrato = get_object_or_404(Contrato, pk=pk)
     return render(request, 'alquileres/detalle_contrato.html', {'contrato': contrato})
+
+
+@login_required
+def editar_contrato(request, pk):
+    from .forms import ContratoForm
+
+    contrato = get_object_or_404(Contrato, pk=pk)
+    if request.method == 'POST':
+        form = ContratoForm(request.POST, instance=contrato)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Contrato actualizado correctamente.')
+            return redirect('alquileres:detalle_contrato', pk=contrato.pk)
+    else:
+        form = ContratoForm(instance=contrato)
+    return render(request, 'alquileres/form_contrato.html', {'form': form, 'accion': 'Editar'})

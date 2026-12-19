@@ -11,4 +11,5 @@ urlpatterns = [
     path('contratos/', views.lista_contratos, name='lista_contratos'),
     path('contratos/crear/', views.crear_contrato, name='crear_contrato'),
     path('contratos/<int:pk>/', views.detalle_contrato, name='detalle_contrato'),
+    path('contratos/<int:pk>/editar/', views.editar_contrato, name='editar_contrato'),
 ]
