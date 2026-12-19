@@ -50,6 +50,44 @@ def crear_usuario(request):
     return render(request, 'usuarios/crear_usuario.html', {'form': form})
 
 
+
+def _enviar_otp(usuario):
+    import random
+    from django.core.mail import EmailMessage
+    from django.conf import settings
+    codigo = f"{random.randint(0, 999999):06d}"
+    usuario.otp_codigo = codigo
+    usuario.otp_expira = timezone.now() + timedelta(minutes=10)
+    usuario.save(update_fields=['otp_codigo', 'otp_expira'])
+    EmailMessage(
+        subject='Tu c?digo de verificaci?n - Gesti?n Aut?nomos',
+        body=f'Tu c?digo de verificaci?n es: {codigo}\n\nCaduca en 10 minutos.',
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=[usuario.email],
+    ).send(fail_silently=False)
+
+
+def verificar_otp(request):
+    user_id = request.session.get('pending_2fa_user_id')
+    if not user_id:
+        return redirect('usuarios:login')
+    usuario = Usuario.objects.filter(pk=user_id).first()
+    if not usuario:
+        return redirect('usuarios:login')
+    if request.method == 'POST':
+        codigo = (request.POST.get('codigo') or '').strip()
+        if usuario.otp_codigo and usuario.otp_expira and timezone.now() <= usuario.otp_expira and codigo == usuario.otp_codigo:
+            usuario.otp_codigo = ''
+            usuario.otp_expira = None
+            usuario.save(update_fields=['otp_codigo', 'otp_expira'])
+            login(request, usuario)
+            request.session.pop('pending_2fa_user_id', None)
+            messages.success(request, f'Bienvenido, {usuario.get_full_name() or usuario.username}.')
+            return redirect('usuarios:dashboard')
+        messages.error(request, 'C?digo incorrecto o caducado.')
+    return render(request, 'usuarios/verificar_otp.html')
+
+
 def login_view(request):
     """Vista de login: acepta nombre de usuario o email."""
     if request.user.is_authenticated:
@@ -71,6 +109,17 @@ def login_view(request):
 
         if form.is_valid():
             user = form.get_user()
+            # 2FA por email (opcional, recomendado para superusuario)
+            if user.is_superuser and getattr(user, 'doble_factor_activo', False) and user.email:
+                try:
+                    _enviar_otp(user)
+                    request.session['pending_2fa_user_id'] = user.pk
+                    messages.info(request, 'Te hemos enviado un c?digo de verificaci?n a tu email.')
+                    return redirect('usuarios:verificar_otp')
+                except Exception as error:
+                    messages.error(request, f'No se pudo enviar el c?digo 2FA: {str(error)[:80]}')
+                    return render(request, 'usuarios/login.html', {'form': form, 'title': 'Iniciar sesi?n'})
+
             login(request, user)
             messages.success(request, f'Bienvenido de nuevo, {user.get_full_name() or user.username}.')
 

@@ -192,6 +192,7 @@ def crear_factura(request):
         if form.is_valid() and formset.is_valid():
             factura = form.save(commit=False)
             factura.creado_por = request.user
+            factura.es_presupuesto = request.POST.get('es_presupuesto') == '1' or request.GET.get('presupuesto') == '1'
             factura.save()
 
             lineas = formset.save(commit=False)
@@ -223,11 +224,73 @@ def crear_factura(request):
 
 
 @login_required
+@login_required
+def convertir_presupuesto(request, pk):
+    factura = get_object_or_404(Factura, pk=pk, borrado=False)
+    if request.method == 'POST':
+        factura.es_presupuesto = False
+        if factura.estado == 'BORRADOR':
+            factura.estado = 'BORRADOR'
+        factura.save(update_fields=['es_presupuesto', 'estado'])
+        messages.success(request, f'Presupuesto convertido en factura {factura.numero_completo}.')
+    return redirect('facturacion:detalle_factura', pk=pk)
+
+
+@login_required
+def duplicar_factura(request, pk):
+    original = get_object_or_404(Factura, pk=pk)
+    if request.method == 'POST':
+        nueva = Factura.objects.create(
+            cliente=original.cliente,
+            creado_por=request.user,
+            estado='BORRADOR',
+            serie=original.serie,
+            fecha_expedicion=timezone.localdate(),
+            fecha_operacion=timezone.localdate(),
+        )
+        for l in original.lineas.all():
+            LineaFactura.objects.create(
+                factura=nueva, descripcion=l.descripcion, cantidad=l.cantidad,
+                precio_unitario=l.precio_unitario, iva=l.iva, irpf=l.irpf
+            )
+        messages.success(request, f'Factura duplicada como borrador {nueva.numero_completo}.')
+        return redirect('facturacion:editar_factura', pk=nueva.pk)
+    return redirect('facturacion:detalle_factura', pk=pk)
+
+
+@login_required
+def registrar_pago(request, pk):
+    factura = get_object_or_404(Factura, pk=pk, borrado=False)
+    if request.method == 'POST':
+        importe = request.POST.get('importe', '').replace(',', '.').strip()
+        metodo = request.POST.get('metodo', 'TRANSFERENCIA')
+        nota = request.POST.get('nota', '').strip()
+        fecha = request.POST.get('fecha') or timezone.localdate()
+        try:
+            importe = Decimal(importe)
+        except Exception:
+            messages.error(request, 'Importe no v?lido.')
+            return redirect('facturacion:detalle_factura', pk=pk)
+        PagoFactura.objects.create(factura=factura, fecha=fecha, importe=importe, metodo=metodo, nota=nota)
+        total_pagado = sum((p.importe for p in factura.pagos.all()), Decimal('0'))
+        if total_pagado >= factura.total and factura.estado == 'EMITIDA':
+            factura.estado = 'PAGA'
+            factura.save(update_fields=['estado'])
+            messages.success(request, 'Pago registrado. La factura queda marcada como pagada.')
+        else:
+            messages.success(request, f'Pago registrado. Total pagado: {total_pagado:.2f} ?.')
+    return redirect('facturacion:detalle_factura', pk=pk)
+
+
 def detalle_factura(request, pk):
     factura = get_object_or_404(Factura, pk=pk)
     lineas = factura.lineas.all()
+    pagos = factura.pagos.all()
+    total_pagado = sum((p.importe for p in pagos), Decimal('0'))
+    pendiente = factura.total - total_pagado
     return render(request, 'facturacion/detalle_factura.html', {
-        'factura': factura, 'lineas': lineas
+        'factura': factura, 'lineas': lineas, 'pagos': pagos,
+        'total_pagado': total_pagado, 'pendiente_pago': pendiente,
     })
 
 

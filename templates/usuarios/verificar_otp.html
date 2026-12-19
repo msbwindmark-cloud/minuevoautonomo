@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block title %}Verificación 2FA{% endblock %}
+{% block page_title %}Verificación en dos pasos{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-5 col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="card-title mb-0"><i class="bi bi-shield-lock me-2"></i>Código de verificación</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted small">Hemos enviado un código de 6 dígitos a tu email. Caduca en 10 minutos.</p>
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Código</label>
+                        <input type="text" name="codigo" class="form-control" maxlength="6" autocomplete="one-time-code" placeholder="123456" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Verificar</button>
+                    <a href="{% url 'usuarios:login' %}" class="btn btn-secondary w-100 mt-2">Volver al login</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

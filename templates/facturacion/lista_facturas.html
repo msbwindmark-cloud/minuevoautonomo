@@ -16,6 +16,9 @@ document.addEventListener('change', function (e) {
     <a href="{% url 'facturacion:crear_factura' %}" class="btn btn-sm btn-primary">
         <i class="bi bi-plus-lg me-1"></i> Nueva factura
     </a>
+    <a href="{% url 'facturacion:crear_factura' %}?presupuesto=1" class="btn btn-sm btn-outline-warning">
+        <i class="bi bi-file-earmark-text me-1"></i> Nuevo presupuesto
+    </a>
     <a id="exportar-excel" href="{% url 'facturacion:exportar_excel_facturas' %}?q={{ query }}" class="btn btn-sm btn-outline-success">
         <i class="bi bi-file-excel me-1"></i> Exportar a Excel
     </a>
@@ -78,6 +81,7 @@ document.addEventListener('change', function (e) {
                         <td><input type="checkbox" name="ids" value="{{ factura.pk }}" form="form-lote-facturas" class="check-factura"></td>
                         <td>
                             <strong>{{ factura.numero_completo }}</strong>
+                            {% if factura.es_presupuesto %}<span class="badge bg-warning text-dark ms-1">Presupuesto</span>{% endif %}
                             {% if factura.estado == 'RECTIFICATIVA' %}<span class="badge bg-info ms-1">Rect.</span>{% endif %}
                         </td>
                         <td>{{ factura.cliente.nombre }}<br><small class="text-muted">{{ factura.cliente.nif_cif }}</small></td>

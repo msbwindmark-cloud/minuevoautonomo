@@ -8,6 +8,7 @@
     <div class="col-xl-10">
         <form method="post" novalidate>
             {% csrf_token %}
+                    {% if request.GET.presupuesto %}<input type="hidden" name="es_presupuesto" value="1">{% endif %}
             {{ form.non_field_errors }}
 
             <div class="card shadow-sm mb-4">

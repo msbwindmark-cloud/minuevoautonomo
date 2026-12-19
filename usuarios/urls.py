@@ -12,6 +12,7 @@ urlpatterns = [
     # Autenticación
     path('login/', views.login_view, name='login'),
     path('logout/', views.logout_view, name='logout'),
+    path('verificar-otp/', views.verificar_otp, name='verificar_otp'),
 
     # Recuperación de contraseña
     path('password-reset/', auth_views.PasswordResetView.as_view(

@@ -39,6 +39,9 @@ class Usuario(AbstractUser):
     objetivo_mensual = models.DecimalField(
         max_digits=10, decimal_places=2, default=0, verbose_name='Objetivo mensual (EUR)'
     )
+    doble_factor_activo = models.BooleanField(default=False, verbose_name='2FA por email (solo superusuario)')
+    otp_codigo = models.CharField(max_length=6, blank=True, verbose_name='C?digo OTP')
+    otp_expira = models.DateTimeField(null=True, blank=True, verbose_name='OTP expira')
     fecha_ultima_act_fiscal = models.DateField(
         null=True, blank=True, verbose_name='Fecha última actualización fiscal'
     )

@@ -70,6 +70,82 @@
     </div>
 </div>
 
+
+<div class="mb-3 d-flex gap-2 flex-wrap">
+    <form method="post" action="{% url 'facturacion:duplicar_factura' factura.pk %}" class="d-inline">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-copy me-1"></i> Duplicar factura</button>
+    </form>
+    {% if factura.es_presupuesto %}
+    <form method="post" action="{% url 'facturacion:convertir_presupuesto' factura.pk %}" class="d-inline">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-arrow-right-circle me-1"></i> Convertir en factura</button>
+    </form>
+    <span class="badge bg-warning text-dark align-self-center">Presupuesto</span>
+    {% endif %}
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-light fw-semibold"><i class="bi bi-cash-coin me-1"></i> Pagos registrados</div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-7">
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light"><tr><th>Fecha</th><th>M?todo</th><th class="text-end">Importe</th><th>Nota</th></tr></thead>
+                        <tbody>
+                            {% for p in pagos %}
+                            <tr>
+                                <td>{{ p.fecha|date:"d/m/Y" }}</td>
+                                <td>{{ p.get_metodo_display }}</td>
+                                <td class="text-end">{{ p.importe|floatformat:2 }} ?</td>
+                                <td>{{ p.nota|default:"?" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="4" class="text-muted text-center">No hay pagos registrados.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-2 small">
+                    <strong>Total pagado:</strong> {{ total_pagado|floatformat:2 }} ? &nbsp;|&nbsp;
+                    <strong>Pendiente:</strong> {{ pendiente_pago|floatformat:2 }} ?
+                </div>
+            </div>
+            <div class="col-md-5">
+                <form method="post" action="{% url 'facturacion:registrar_pago' factura.pk %}" class="row g-2">
+                    {% csrf_token %}
+                    <div class="col-6">
+                        <label class="form-label small mb-1">Fecha</label>
+                        <input type="date" name="fecha" class="form-control form-control-sm" value="{% now 'Y-m-d' %}">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-1">Importe (?)</label>
+                        <input type="number" step="0.01" min="0" name="importe" class="form-control form-control-sm" value="{{ pendiente_pago|floatformat:2 }}" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-1">M?todo</label>
+                        <select name="metodo" class="form-select form-select-sm">
+                            <option value="TRANSFERENCIA">Transferencia</option>
+                            <option value="EFECTIVO">Efectivo</option>
+                            <option value="TARJETA">Tarjeta</option>
+                            <option value="BIZUM">Bizum</option>
+                            <option value="OTRO">Otro</option>
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-1">Nota</label>
+                        <input type="text" name="nota" class="form-control form-control-sm" placeholder="Opcional">
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-plus-lg me-1"></i> Registrar pago</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
 <h6 class="border-bottom pb-2 mb-3">Líneas de la factura</h6>
 <div class="card shadow-sm">
     <div class="card-body p-0">

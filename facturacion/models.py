@@ -82,6 +82,7 @@ class Factura(models.Model):
         max_length=15, choices=ESTADO_FACTURA_CHOICES, default='BORRADOR',
         verbose_name='Estado'
     )
+    es_presupuesto = models.BooleanField(default=False, verbose_name='Es presupuesto')
     base_imponible = models.DecimalField(
         max_digits=12, decimal_places=2, default=0, verbose_name='Base imponible'
     )
@@ -342,6 +343,30 @@ PERIODICIDAD_CHOICES = [
     ('TRIMESTRAL', 'Trimestral'),
     ('ANUAL', 'Anual'),
 ]
+
+
+class PagoFactura(models.Model):
+    METODOS = [
+        ('TRANSFERENCIA', 'Transferencia'),
+        ('EFECTIVO', 'Efectivo'),
+        ('TARJETA', 'Tarjeta'),
+        ('BIZUM', 'Bizum'),
+        ('OTRO', 'Otro'),
+    ]
+    factura = models.ForeignKey(Factura, on_delete=models.CASCADE, related_name='pagos', verbose_name='Factura')
+    fecha = models.DateField(default=timezone.now, verbose_name='Fecha')
+    importe = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(0)], verbose_name='Importe (?)')
+    metodo = models.CharField(max_length=20, choices=METODOS, default='TRANSFERENCIA', verbose_name='M?todo')
+    nota = models.CharField(max_length=200, blank=True, verbose_name='Nota')
+    creado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Pago'
+        verbose_name_plural = 'Pagos'
+        ordering = ['-fecha', '-id']
+
+    def __str__(self):
+        return f'Pago {self.importe} ? - {self.factura.numero_completo}'
 
 
 class FacturaRecurrente(models.Model):
