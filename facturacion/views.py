@@ -329,13 +329,18 @@ def _pdf_factura(request, factura):
     c.drawImage(qr_image, 20 * mm, 20 * mm, width=30 * mm, height=30 * mm)
     c.setFont('Helvetica', 7)
     c.drawString(20 * mm, 15 * mm, 'Código QR de verificación (Veri*factu)')
+    c.drawRightString(
+        195 * mm, 15 * mm,
+        f'Generado el {timezone.localtime().strftime("%d/%m/%Y %H:%M")}'
+    )
 
     c.showPage()
     c.save()
 
     buffer.seek(0)
     response = HttpResponse(buffer, content_type='application/pdf')
-    response['Content-Disposition'] = f'attachment; filename="factura_{factura.numero_completo}.pdf"'
+    sello = timezone.localtime().strftime('%Y%m%d_%H%M%S')
+    response['Content-Disposition'] = f'attachment; filename="factura_{factura.numero_completo}_{sello}.pdf"'
     return response
 
 
@@ -902,12 +907,19 @@ def informe_trimestral(request):
         c.drawString(20 * mm, y, 'TOTAL A PAGAR:')
         c.drawRightString(190 * mm, y, f"{float(total_anual):.2f} € ⬅️")
 
+        c.setFont('Helvetica', 7)
+        c.drawRightString(
+            190 * mm, 15 * mm,
+            f'Generado el {timezone.localtime().strftime("%d/%m/%Y %H:%M")}'
+        )
+
         c.showPage()
         c.save()
 
         buffer.seek(0)
         response = HttpResponse(buffer, content_type='application/pdf')
-        response['Content-Disposition'] = f'attachment; filename="informe_trimestral_{ano_actual}.pdf"'
+        sello = timezone.localtime().strftime('%Y%m%d_%H%M%S')
+        response['Content-Disposition'] = f'attachment; filename="informe_trimestral_{ano_actual}_{sello}.pdf"'
         return response
 
     except Exception as e:
@@ -1384,11 +1396,13 @@ def libro_iva_csv(request):
     _, _, emitidas, recibidas, totales = _datos_libro_iva(request.user, anio, trimestre)
 
     response = HttpResponse(content_type='text/csv; charset=utf-8')
-    response['Content-Disposition'] = f'attachment; filename="libro_iva_{anio}_T{trimestre}.csv"'
+    sello = timezone.localtime().strftime('%Y%m%d_%H%M%S')
+    response['Content-Disposition'] = f'attachment; filename="libro_iva_{anio}_T{trimestre}_{sello}.csv"'
     response.write('\ufeff')  # BOM para que Excel abra bien los acentos
     writer = csv.writer(response, delimiter=';')
 
     writer.writerow([f'LIBRO REGISTRO DE IVA - {anio} T{trimestre}'])
+    writer.writerow([f'Generado: {timezone.localtime().strftime("%d/%m/%Y %H:%M")}'])
     writer.writerow([])
     writer.writerow(['IVA REPERCUTIDO (facturas emitidas)'])
     writer.writerow(['Fecha', 'Factura', 'Cliente', 'NIF', 'Base', 'IVA', 'Total'])

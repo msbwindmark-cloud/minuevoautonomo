@@ -18,18 +18,21 @@ class ClienteForm(forms.ModelForm):
 class FacturaForm(forms.ModelForm):
     class Meta:
         model = Factura
-        fields = ['serie', 'numero', 'fecha_expedicion', 'fecha_operacion', 'cliente', 'estado']
+        # El número se asigna solo (correlativo por serie y año) en Factura.save()
+        fields = ['cliente', 'estado', 'serie', 'fecha_expedicion', 'fecha_operacion']
         widgets = {
-            'serie': forms.TextInput(attrs={'class': 'form-control'}),
-            'numero': forms.NumberInput(attrs={'class': 'form-control'}),
-            'fecha_expedicion': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'fecha_operacion': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
             'cliente': forms.Select(attrs={'class': 'form-select'}),
             'estado': forms.Select(attrs={'class': 'form-select'}),
+            'serie': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'FAC'}),
+            'fecha_expedicion': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            'fecha_operacion': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # Serie por defecto al crear
+        if not (self.instance and self.instance.pk):
+            self.fields['serie'].initial = 'FAC'
         # Si la factura ya está emitida, bloquear edición de campos críticos
         if self.instance and self.instance.pk and not self.instance.puede_editarse():
             for field in self.fields:

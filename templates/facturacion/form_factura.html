@@ -1,78 +1,109 @@
 {% extends 'base.html' %}
 
-{% block title %}{{ accion }} Factura{% endblock %}
-{% block page_title %}{{ accion }} Factura{% endblock %}
+{% block title %}{{ accion }} factura{% endblock %}
+{% block page_title %}{{ accion }} factura{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
-    <div class="col-lg-10">
-        <div class="card shadow">
-            <div class="card-header bg-primary text-white">
-                <h5 class="card-title mb-0">{{ accion }} factura</h5>
-            </div>
-            <div class="card-body">
-                <form method="post" novalidate>
-                    {% csrf_token %}
-                    {{ form.non_field_errors }}
+    <div class="col-xl-10">
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {{ form.non_field_errors }}
 
-                    <div class="row">
-                        <div class="col-md-2 mb-3">
-                            <label class="form-label">{{ form.serie.label }}</label>
-                            {{ form.serie }}
-                            {{ form.serie.errors }}
-                        </div>
-                        <div class="col-md-2 mb-3">
-                            <label class="form-label">{{ form.numero.label }}</label>
-                            {{ form.numero }}
-                            {{ form.numero.errors }}
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label">{{ form.cliente.label }}</label>
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">{{ accion }} factura</h5>
+                    <span class="small opacity-75"><i class="bi bi-hash"></i> El número se asigna automáticamente</span>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-12 col-md-4">
+                            <label class="form-label fw-semibold">{{ form.cliente.label }}</label>
                             {{ form.cliente }}
                             {{ form.cliente.errors }}
                         </div>
-                        <div class="col-md-2 mb-3">
-                            <label class="form-label">{{ form.fecha_expedicion.label }}</label>
-                            {{ form.fecha_expedicion }}
-                            {{ form.fecha_expedicion.errors }}
-                        </div>
-                        <div class="col-md-2 mb-3">
-                            <label class="form-label">{{ form.estado.label }}</label>
+                        <div class="col-6 col-md-2">
+                            <label class="form-label fw-semibold">{{ form.estado.label }}</label>
                             {{ form.estado }}
                             {{ form.estado.errors }}
                         </div>
+                        <div class="col-6 col-md-2">
+                            <label class="form-label fw-semibold">{{ form.serie.label }}</label>
+                            {{ form.serie }}
+                            {{ form.serie.errors }}
+                            <div class="form-text">Ej.: FAC</div>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <label class="form-label fw-semibold">{{ form.fecha_expedicion.label }}</label>
+                            {{ form.fecha_expedicion }}
+                            {{ form.fecha_expedicion.errors }}
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <label class="form-label fw-semibold">{{ form.fecha_operacion.label }}</label>
+                            {{ form.fecha_operacion }}
+                            {{ form.fecha_operacion.errors }}
+                        </div>
                     </div>
+                </div>
+            </div>
 
-                    <div class="d-none">
-                        <label class="form-label">{{ form.fecha_operacion.label }}</label>
-                        {{ form.fecha_operacion }}
-                    </div>
-
-                    <hr class="my-4">
-                    <h6 class="mb-3">Líneas de factura</h6>
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-light fw-semibold">
+                    <i class="bi bi-list-ul me-1"></i> Líneas de factura
+                </div>
+                <div class="card-body">
                     {{ formset.management_form }}
                     {% for error in formset.non_form_errors %}
                     <div class="alert alert-danger">{{ error }}</div>
                     {% endfor %}
+
                     {% for linea in formset %}
-                    <div class="row align-items-end border rounded p-3 mb-3 bg-light">
-                        {% for campo in linea %}
-                        <div class="col-md-2 mb-2">
-                            {% if campo.name == 'descripcion' %}
-                            <label class="form-label">{{ campo.label }}</label>
-                            {% endif %}
-                            {{ campo }}
-                            {{ campo.errors }}
+                    <div class="row g-2 align-items-end border rounded p-3 mb-3 bg-light">
+                        {{ linea.id }}
+                        <div class="col-12 col-md-4">
+                            <label class="form-label small fw-semibold mb-1">{{ linea.descripcion.label }}</label>
+                            {{ linea.descripcion }}
+                            {{ linea.descripcion.errors }}
                         </div>
-                        {% endfor %}
+                        <div class="col-4 col-md-1">
+                            <label class="form-label small fw-semibold mb-1">Cant.</label>
+                            {{ linea.cantidad }}
+                            {{ linea.cantidad.errors }}
+                        </div>
+                        <div class="col-4 col-md-2">
+                            <label class="form-label small fw-semibold mb-1">{{ linea.precio_unitario.label }}</label>
+                            {{ linea.precio_unitario }}
+                            {{ linea.precio_unitario.errors }}
+                        </div>
+                        <div class="col-4 col-md-1">
+                            <label class="form-label small fw-semibold mb-1">IVA</label>
+                            {{ linea.iva }}
+                            {{ linea.iva.errors }}
+                        </div>
+                        <div class="col-4 col-md-1">
+                            <label class="form-label small fw-semibold mb-1">IRPF</label>
+                            {{ linea.irpf }}
+                            {{ linea.irpf.errors }}
+                        </div>
+                        {% if formset.can_delete %}
+                        <div class="col-4 col-md-2">
+                            <div class="form-check mt-3">
+                                {{ linea.DELETE }}
+                                <label class="form-check-label small">Borrar línea</label>
+                            </div>
+                        </div>
+                        {% endif %}
                     </div>
                     {% endfor %}
-
-                    <button type="submit" class="btn btn-primary">{{ accion }} factura</button>
+                </div>
+                <div class="card-footer d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg me-1"></i> {{ accion }} factura
+                    </button>
                     <a href="{% url 'facturacion:lista_facturas' %}" class="btn btn-outline-secondary">Cancelar</a>
-                </form>
+                </div>
             </div>
-        </div>
+        </form>
     </div>
 </div>
 {% endblock %}
