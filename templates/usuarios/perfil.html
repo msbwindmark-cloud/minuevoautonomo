@@ -64,6 +64,12 @@
                         {{ form.activo_fiscal }}
                         {{ form.activo_fiscal.errors }}
                     </div>
+                    <div class="mb-3">
+                        <label class="form-label">{{ form.objetivo_mensual.label }}</label>
+                        {{ form.objetivo_mensual }}
+                        {{ form.objetivo_mensual.errors }}
+                        <div class="form-text">Se muestra como barra de progreso en el dashboard.</div>
+                    </div>
                     <button type="submit" class="btn btn-primary w-100">Guardar cambios</button>
                     <a href="{% url 'usuarios:dashboard' %}" class="btn btn-secondary w-100 mt-2">Cancelar</a>
                 </form>

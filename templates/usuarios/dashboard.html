@@ -63,6 +63,20 @@
     </div>
 </div>
 
+{% if objetivo_mensual > 0 %}
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="fw-semibold"><i class="bi bi-bullseye me-1"></i> Objetivo mensual</div>
+            <div class="small text-muted">{{ ingreso_mes_actual|floatformat:2 }} € / {{ objetivo_mensual|floatformat:2 }} €</div>
+        </div>
+        <div class="progress" style="height: 18px;">
+            <div class="progress-bar bg-success" style="width: {{ progreso_objetivo }}%">{{ progreso_objetivo }}%</div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
 <div class="row g-3 mb-4">
     <div class="col-lg-8">
         <div class="card shadow-sm h-100">
@@ -131,6 +145,9 @@
                 </a>
                 <a href="{% url 'facturacion:calendario_fiscal' %}" class="btn btn-outline-secondary">
                     <i class="bi bi-calendar-check me-1"></i> Calendario fiscal
+                </a>
+                <a href="{% url 'facturacion:exportar_contabilidad' %}" class="btn btn-outline-dark">
+                    <i class="bi bi-filetype-csv me-1"></i> Exportar contabilidad
                 </a>
                 <a href="{% url 'usuarios:notificaciones' %}" class="btn btn-outline-warning">
                     <i class="bi bi-bell me-1"></i> Notificaciones

@@ -571,6 +571,39 @@ def exportar_excel(request, modelo, template_name, context_name, filename_prefix
 
 
 @login_required
+
+@login_required
+def exportar_contabilidad(request):
+    """Exporta facturas y gastos en un CSV contable simple."""
+    import csv
+    from django.http import HttpResponse
+    response = HttpResponse(content_type='text/csv; charset=utf-8')
+    response['Content-Disposition'] = 'attachment; filename="contabilidad.csv"'
+    response.write('\ufeff')
+    writer = csv.writer(response, delimiter=';')
+    writer.writerow(['Tipo', 'Fecha', 'Referencia', 'Tercero', 'Concepto', 'Base', 'IVA', 'IRPF', 'Total'])
+
+    qs_facturas = Factura.objects.select_related('cliente').exclude(estado='BORRADOR').order_by('fecha_expedicion')
+    if not request.user.is_superuser:
+        qs_facturas = qs_facturas.filter(creado_por=request.user)
+    for f in qs_facturas:
+        base = sum((l.subtotal for l in f.lineas.all()), Decimal('0'))
+        iva = sum((l.iva_calculado for l in f.lineas.all()), Decimal('0'))
+        irpf = sum((l.irpf_calculado for l in f.lineas.all()), Decimal('0'))
+        total = base + iva - irpf
+        writer.writerow(['Factura', f.fecha_expedicion.strftime('%d/%m/%Y'), f.numero_completo, f.cliente.nombre,
+                         f'Factura {f.numero_completo}', f'{base:.2f}', f'{iva:.2f}', f'{irpf:.2f}', f'{total:.2f}'])
+
+    qs_gastos = Gasto.objects.all().order_by('fecha')
+    if not request.user.is_superuser:
+        qs_gastos = qs_gastos.filter(creado_por=request.user)
+    for g in qs_gastos:
+        total = float(g.base_imponible) * (1 + float(g.iva_deducible)/100)
+        writer.writerow(['Gasto', g.fecha.strftime('%d/%m/%Y'), '', g.proveedor, g.categoria,
+                         f'{g.base_imponible:.2f}', f'{g.iva_deducible}%', '', f'{total:.2f}'])
+    return response
+
+
 def exportar_excel_gastos(request):
     """Vista específica para exportar gastos a Excel."""
     from django.utils import timezone

@@ -36,6 +36,9 @@ class Usuario(AbstractUser):
     activo_fiscal = models.BooleanField(
         default=True, verbose_name='Activo fiscal'
     )
+    objetivo_mensual = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0, verbose_name='Objetivo mensual (EUR)'
+    )
     fecha_ultima_act_fiscal = models.DateField(
         null=True, blank=True, verbose_name='Fecha última actualización fiscal'
     )

@@ -45,7 +45,7 @@ class UserEditForm(forms.ModelForm):
         fields = (
             'tipo_usuario', 'numero_colegiado', 'direccion_fiscal',
             'codigo_postal', 'poblacion', 'provincia', 'pais',
-            'activo_fiscal',
+            'activo_fiscal', 'objetivo_mensual',
         )
         widgets = {
             'tipo_usuario': forms.Select(attrs={'class': 'form-select'}),
@@ -56,6 +56,7 @@ class UserEditForm(forms.ModelForm):
             'provincia': forms.TextInput(attrs={'class': 'form-control'}),
             'pais': forms.TextInput(attrs={'class': 'form-control'}),
             'activo_fiscal': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'objetivo_mensual': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
         }
 
 

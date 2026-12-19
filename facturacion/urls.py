@@ -21,6 +21,7 @@ urlpatterns = [
     path('facturas/<int:pk>/rectificar/', views.rectificar_factura, name='rectificar_factura'),
     path('facturas/<int:pk>/email-cobro/', views.generar_email_cobro, name='generar_email_cobro'),
     path('exportar-excel/gastos/', views.exportar_excel_gastos, name='exportar_excel_gastos'),
+    path('exportar-contabilidad/', views.exportar_contabilidad, name='exportar_contabilidad'),
     path('exportar-excel/facturas/', views.exportar_excel_facturas, name='exportar_excel_facturas'),
 
     # Gastos

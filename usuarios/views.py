@@ -220,6 +220,15 @@ def dashboard(request):
         for l, i, g in chart
     ]
 
+    # Objetivo mensual
+    ingreso_mes_actual = 0
+    objetivo = float(getattr(user, 'objetivo_mensual', 0) or 0)
+    if user.es_autonomo or user.is_superuser:
+        qs_obj = Factura.objects.all() if user.is_superuser else Factura.objects.filter(creado_por=user)
+        for f in qs_obj.filter(fecha_expedicion__year=hoy.year, fecha_expedicion__month=hoy.month).exclude(estado__in=['BORRADOR', 'ANULADA']):
+            ingreso_mes_actual += float(f.total)
+    progreso_objetivo = min(100, round((ingreso_mes_actual / objetivo) * 100)) if objetivo > 0 else 0
+
     contexto = {
         'usuario': user,
         'total_facturas': total_facturas,
@@ -236,6 +245,9 @@ def dashboard(request):
         'meses_labels_json': json.dumps(meses_labels),
         'meses_ingresos_json': json.dumps(meses_ingresos),
         'meses_gastos_json': json.dumps(meses_gastos),
+        'objetivo_mensual': objetivo,
+        'ingreso_mes_actual': round(ingreso_mes_actual, 2),
+        'progreso_objetivo': progreso_objetivo,
     }
     return render(request, 'usuarios/dashboard.html', contexto)
 
