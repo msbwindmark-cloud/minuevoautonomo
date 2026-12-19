@@ -143,8 +143,8 @@ def dashboard(request):
     meses_gastos = []
 
     if user.es_autonomo or user.is_superuser:
-        qs_facturas = Factura.objects.all() if user.is_superuser else Factura.objects.filter(creado_por=user)
-        qs_gastos = Gasto.objects.all() if user.is_superuser else Gasto.objects.filter(creado_por=user)
+        qs_facturas = Factura.objects.filter(borrado=False) if user.is_superuser else Factura.objects.filter(creado_por=user, borrado=False)
+        qs_gastos = Gasto.objects.filter(borrado=False) if user.is_superuser else Gasto.objects.filter(creado_por=user, borrado=False)
         total_facturas = qs_facturas.count()
         facturas_pagas = qs_facturas.filter(estado='PAGA').count()
         facturas_pendientes = qs_facturas.filter(estado='EMITIDA').count()
@@ -178,7 +178,7 @@ def dashboard(request):
     # Vencimientos pr?ximos
     vencimientos_peligro = []
     if user.es_autonomo or user.is_superuser:
-        qs = Factura.objects.filter(estado='EMITIDA')
+        qs = Factura.objects.filter(estado='EMITIDA', borrado=False)
         if not user.is_superuser:
             qs = qs.filter(creado_por=user)
         for f in qs.select_related('cliente')[:10]:
@@ -224,7 +224,7 @@ def dashboard(request):
     ingreso_mes_actual = 0
     objetivo = float(getattr(user, 'objetivo_mensual', 0) or 0)
     if user.es_autonomo or user.is_superuser:
-        qs_obj = Factura.objects.all() if user.is_superuser else Factura.objects.filter(creado_por=user)
+        qs_obj = Factura.objects.filter(borrado=False) if user.is_superuser else Factura.objects.filter(creado_por=user, borrado=False)
         for f in qs_obj.filter(fecha_expedicion__year=hoy.year, fecha_expedicion__month=hoy.month).exclude(estado__in=['BORRADOR', 'ANULADA']):
             ingreso_mes_actual += float(f.total)
     progreso_objetivo = min(100, round((ingreso_mes_actual / objetivo) * 100)) if objetivo > 0 else 0

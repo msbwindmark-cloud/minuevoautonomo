@@ -116,6 +116,9 @@ class Factura(models.Model):
         verbose_name='Creado por'
     )
 
+    borrado = models.BooleanField(default=False, verbose_name='En papelera')
+    borrado_en = models.DateTimeField(null=True, blank=True, verbose_name='Borrado en')
+
     class Meta:
         verbose_name = 'Factura'
         verbose_name_plural = 'Facturas'
@@ -315,6 +318,9 @@ class Gasto(models.Model):
         Usuario, on_delete=models.SET_NULL, null=True, blank=True,
         verbose_name='Creado por'
     )
+
+    borrado = models.BooleanField(default=False, verbose_name='En papelera')
+    borrado_en = models.DateTimeField(null=True, blank=True, verbose_name='Borrado en')
 
     class Meta:
         verbose_name = 'Gasto'

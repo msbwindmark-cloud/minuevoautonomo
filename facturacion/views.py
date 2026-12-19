@@ -154,7 +154,7 @@ def _filtrar_facturas(qs, query):
 @login_required
 def lista_facturas(request):
     query = request.GET.get('q', '')
-    qs = Factura.objects.select_related('cliente', 'creado_por').all()
+    qs = Factura.objects.select_related('cliente', 'creado_por').filter(borrado=False)
     qs = _filtrar_facturas(qs, query)
     qs = qs.order_by('-fecha_expedicion', '-numero')
     paginator = Paginator(qs, 5)
@@ -264,17 +264,19 @@ def editar_factura(request, pk):
 
 @login_required
 def eliminar_factura(request, pk):
-    factura = get_object_or_404(Factura, pk=pk)
+    factura = get_object_or_404(Factura, pk=pk, borrado=False)
     if not factura.puede_editarse():
         messages.error(
             request,
-            f'La factura {factura.numero_completo} ya está emitida y no se puede eliminar.'
+            f'La factura {factura.numero_completo} ya esta emitida y no se puede eliminar.'
         )
         return redirect('facturacion:detalle_factura', pk=pk)
 
     if request.method == 'POST':
-        factura.delete()
-        messages.success(request, 'Factura eliminada correctamente.')
+        factura.borrado = True
+        factura.borrado_en = timezone.now()
+        factura.save(update_fields=['borrado', 'borrado_en'])
+        messages.success(request, 'Factura movida a la papelera.')
         return redirect('facturacion:lista_facturas')
     return render(request, 'facturacion/confirmar_eliminar.html', {'objeto': factura, 'tipo': 'factura'})
 
@@ -446,6 +448,33 @@ def generar_email_cobro(request, pk):
     return render(request, 'facturacion/email_cobro.html', contexto)
 
 
+@login_required
+def papelera(request):
+    if request.method == 'POST':
+        tipo = request.POST.get('tipo')
+        pk = request.POST.get('pk')
+        accion = request.POST.get('accion')
+        if tipo == 'factura':
+            obj = get_object_or_404(Factura, pk=pk, borrado=True)
+        elif tipo == 'gasto':
+            obj = get_object_or_404(Gasto, pk=pk, borrado=True)
+        else:
+            return redirect('facturacion:papelera')
+        if accion == 'restaurar':
+            obj.borrado = False
+            obj.borrado_en = None
+            obj.save(update_fields=['borrado', 'borrado_en'])
+            messages.success(request, 'Elemento restaurado.')
+        elif accion == 'eliminar':
+            obj.delete()
+            messages.success(request, 'Elemento eliminado definitivamente.')
+        return redirect('facturacion:papelera')
+
+    facturas = Factura.objects.filter(borrado=True).select_related('cliente').order_by('-borrado_en')
+    gastos = Gasto.objects.filter(borrado=True).order_by('-borrado_en')
+    return render(request, 'facturacion/papelera.html', {'facturas': facturas, 'gastos': gastos})
+
+
 # ============================================================
 # GASTOS
 # ============================================================
@@ -453,7 +482,7 @@ def generar_email_cobro(request, pk):
 @login_required
 def lista_gastos(request):
     query = request.GET.get('q', '').strip()
-    qs = Gasto.objects.all()
+    qs = Gasto.objects.filter(borrado=False)
     if query:
         condiciones = Q(proveedor__icontains=query) | Q(categoria__icontains=query)
         # Importes: 123.45 o 123,45
@@ -583,7 +612,7 @@ def exportar_contabilidad(request):
     writer = csv.writer(response, delimiter=';')
     writer.writerow(['Tipo', 'Fecha', 'Referencia', 'Tercero', 'Concepto', 'Base', 'IVA', 'IRPF', 'Total'])
 
-    qs_facturas = Factura.objects.select_related('cliente').exclude(estado='BORRADOR').order_by('fecha_expedicion')
+    qs_facturas = Factura.objects.select_related('cliente').filter(borrado=False).exclude(estado='BORRADOR').order_by('fecha_expedicion')
     if not request.user.is_superuser:
         qs_facturas = qs_facturas.filter(creado_por=request.user)
     for f in qs_facturas:
@@ -594,7 +623,7 @@ def exportar_contabilidad(request):
         writer.writerow(['Factura', f.fecha_expedicion.strftime('%d/%m/%Y'), f.numero_completo, f.cliente.nombre,
                          f'Factura {f.numero_completo}', f'{base:.2f}', f'{iva:.2f}', f'{irpf:.2f}', f'{total:.2f}'])
 
-    qs_gastos = Gasto.objects.all().order_by('fecha')
+    qs_gastos = Gasto.objects.filter(borrado=False).order_by('fecha')
     if not request.user.is_superuser:
         qs_gastos = qs_gastos.filter(creado_por=request.user)
     for g in qs_gastos:
@@ -665,10 +694,12 @@ def editar_gasto(request, pk):
 
 @login_required
 def eliminar_gasto(request, pk):
-    gasto = get_object_or_404(Gasto, pk=pk)
+    gasto = get_object_or_404(Gasto, pk=pk, borrado=False)
     if request.method == 'POST':
-        gasto.delete()
-        messages.success(request, 'Gasto eliminado correctamente.')
+        gasto.borrado = True
+        gasto.borrado_en = timezone.now()
+        gasto.save(update_fields=['borrado', 'borrado_en'])
+        messages.success(request, 'Gasto movido a la papelera.')
         return redirect('facturacion:lista_gastos')
     return render(request, 'facturacion/confirmar_eliminar.html', {'objeto': gasto, 'tipo': 'gasto'})
 

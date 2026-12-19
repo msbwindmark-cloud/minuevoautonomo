@@ -29,6 +29,9 @@ urlpatterns = [
     path('gastos/crear/', views.crear_gasto, name='crear_gasto'),
     path('gastos/<int:pk>/editar/', views.editar_gasto, name='editar_gasto'),
     path('gastos/<int:pk>/eliminar/', views.eliminar_gasto, name='eliminar_gasto'),
+
+    # Papelera
+    path('papelera/', views.papelera, name='papelera'),
     path('gastos/ocr/', views.escanear_ticket, name='escanear_ticket'),
     path('informe-trimestral/', views.informe_trimestral, name='informe_trimestral'),
 

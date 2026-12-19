@@ -35,7 +35,7 @@ def sincronizar_notificaciones(user):
                 tipo=tipo, urgencia=urgencia, mensaje=mensaje[:255], url=url, fecha=fecha,
             )
 
-    facturas = Factura.objects.filter(estado='EMITIDA').select_related('cliente')
+    facturas = Factura.objects.filter(estado='EMITIDA', borrado=False).select_related('cliente')
     if not user.is_superuser:
         facturas = facturas.filter(creado_por=user)
     for factura in facturas:
