@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from usuarios.decorators import rol_requerido
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import render, get_object_or_404, redirect
@@ -45,6 +46,7 @@ def lista_inmuebles(request):
 
 
 @login_required
+@rol_requerido('PROPIETARIO')
 def crear_inmueble(request):
     if request.method == 'POST':
         form = InmuebleForm(request.POST)
@@ -64,6 +66,7 @@ def detalle_inmueble(request, pk):
 
 
 @login_required
+@rol_requerido('PROPIETARIO')
 def editar_inmueble(request, pk):
     inmueble = get_object_or_404(Inmueble, pk=pk, borrado=False)
     if request.method == 'POST':
@@ -116,6 +119,7 @@ def lista_contratos(request):
 
 
 @login_required
+@rol_requerido('PROPIETARIO')
 def crear_contrato(request):
     if request.method == 'POST':
         titulo = request.POST.get('titulo_inmueble')
@@ -154,6 +158,7 @@ def detalle_contrato(request, pk):
 
 
 @login_required
+@rol_requerido('PROPIETARIO')
 def editar_contrato(request, pk):
     from .forms import ContratoForm
 
@@ -169,6 +174,7 @@ def editar_contrato(request, pk):
     return render(request, 'alquileres/form_contrato.html', {'form': form, 'accion': 'Editar'})
 
 @login_required
+@rol_requerido('PROPIETARIO')
 def eliminar_inmueble(request, pk):
     inmueble = get_object_or_404(Inmueble, pk=pk, borrado=False)
     if request.method == 'POST':
@@ -180,6 +186,7 @@ def eliminar_inmueble(request, pk):
     return render(request, 'facturacion/confirmar_eliminar.html', {'objeto': inmueble, 'tipo': 'inmueble'})
 
 @login_required
+@rol_requerido('PROPIETARIO')
 def eliminar_contrato(request, pk):
     contrato = get_object_or_404(Contrato, pk=pk, borrado=False)
     if request.method == 'POST':

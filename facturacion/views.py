@@ -8,6 +8,7 @@ import qrcode
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from usuarios.decorators import rol_requerido
 from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.db.models import Q, Sum
@@ -155,6 +156,7 @@ def _filtrar_facturas(qs, query):
 
 @login_required
 @login_required
+@rol_requerido('AUTONOMO')
 def facturas_accion_lote(request):
     if request.method == 'POST':
         ids = request.POST.getlist('ids')
@@ -181,6 +183,7 @@ def lista_facturas(request):
 
 
 @login_required
+@rol_requerido('AUTONOMO')
 def crear_factura(request):
     LineaFormSet = modelformset_factory(
         LineaFactura, form=LineaFacturaForm, extra=1, can_delete=True
@@ -225,6 +228,7 @@ def crear_factura(request):
 
 @login_required
 @login_required
+@rol_requerido('AUTONOMO')
 def convertir_presupuesto(request, pk):
     factura = get_object_or_404(Factura, pk=pk, borrado=False)
     if request.method == 'POST':
@@ -237,6 +241,7 @@ def convertir_presupuesto(request, pk):
 
 
 @login_required
+@rol_requerido('AUTONOMO')
 def duplicar_factura(request, pk):
     original = get_object_or_404(Factura, pk=pk)
     if request.method == 'POST':
@@ -259,6 +264,7 @@ def duplicar_factura(request, pk):
 
 
 @login_required
+@rol_requerido('AUTONOMO')
 def registrar_pago(request, pk):
     factura = get_object_or_404(Factura, pk=pk, borrado=False)
     if request.method == 'POST':
@@ -295,6 +301,7 @@ def detalle_factura(request, pk):
 
 
 @login_required
+@rol_requerido('AUTONOMO')
 def editar_factura(request, pk):
     factura = get_object_or_404(Factura, pk=pk)
     if not factura.puede_editarse():
@@ -343,6 +350,7 @@ def editar_factura(request, pk):
 
 
 @login_required
+@rol_requerido('AUTONOMO')
 def eliminar_factura(request, pk):
     factura = get_object_or_404(Factura, pk=pk, borrado=False)
     if not factura.puede_editarse():
@@ -702,6 +710,7 @@ def exportar_excel(request, modelo, template_name, context_name, filename_prefix
 @login_required
 
 @login_required
+@rol_requerido('AUTONOMO')
 def exportar_contabilidad(request):
     """Exporta facturas y gastos en un CSV contable simple."""
     import csv
@@ -748,6 +757,7 @@ def exportar_excel_gastos(request):
 
 
 @login_required
+@rol_requerido('AUTONOMO')
 def exportar_excel_facturas(request):
     """Vista específica para exportar facturas a Excel."""
     from django.db.models import Q
@@ -764,6 +774,7 @@ def exportar_excel_facturas(request):
 
 
 @login_required
+@rol_requerido('AUTONOMO')
 def crear_gasto(request):
     if request.method == 'POST':
         form = GastoForm(request.POST, request.FILES)
@@ -793,6 +804,7 @@ def editar_gasto(request, pk):
 
 
 @login_required
+@rol_requerido('AUTONOMO')
 def eliminar_gasto(request, pk):
     gasto = get_object_or_404(Gasto, pk=pk, borrado=False)
     if request.method == 'POST':
@@ -1325,6 +1337,7 @@ def verificar_factura(request, token):
 # ---------- Recordatorios de cobro ----------
 
 @login_required
+@rol_requerido('AUTONOMO')
 def enviar_recordatorio(request, pk):
     """Envía por email un recordatorio de cobro al cliente de una factura."""
     factura = get_object_or_404(Factura, pk=pk)
