@@ -4,136 +4,193 @@
 {% block page_title %}Dashboard{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-6 col-lg-5">
-        <div class="card shadow">
-            <div class="card-header bg-success text-white">
-                <h5 class="card-title mb-0">Dashboard</h5>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card shadow-sm h-100 border-0 bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="small text-white-50">Facturas</div>
+                        <div class="fs-3 fw-bold">{{ total_facturas }}</div>
+                    </div>
+                    <i class="bi bi-receipt fs-1 opacity-50"></i>
+                </div>
+                <div class="small mt-2">{{ facturas_pagas }} pagadas · {{ facturas_pendientes }} pendientes</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card shadow-sm h-100 border-0 bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="small text-white-50">Cobrado</div>
+                        <div class="fs-3 fw-bold">{{ importe_cobrado|floatformat:2 }} €</div>
+                    </div>
+                    <i class="bi bi-cash-coin fs-1 opacity-50"></i>
+                </div>
+                <div class="small mt-2">Facturas pagadas</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card shadow-sm h-100 border-0 bg-warning">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="small text-dark">Pendiente de cobro</div>
+                        <div class="fs-3 fw-bold">{{ importe_pendiente|floatformat:2 }} €</div>
+                    </div>
+                    <i class="bi bi-hourglass-split fs-1 opacity-50"></i>
+                </div>
+                <div class="small mt-2">Facturas emitidas</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card shadow-sm h-100 border-0 bg-danger text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="small text-white-50">Gastos</div>
+                        <div class="fs-3 fw-bold">{{ total_gastos|floatformat:2 }} €</div>
+                    </div>
+                    <i class="bi bi-graph-down-arrow fs-1 opacity-50"></i>
+                </div>
+                <div class="small mt-2">Base imponible acumulada</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-light fw-semibold">
+                <i class="bi bi-bar-chart-line me-1"></i> Ingresos vs gastos (últimos 6 meses)
             </div>
             <div class="card-body">
-                <h6 class="fw-normal small text-muted mb-4">Resumen rápido</h6>
-
-                <div class="row mb-3">
-                    <div class="col-6 text-center">
-                        <div class="h3 fw-bold text-success">{{ total_facturas }}</div>
-                        <div class="small text-muted">Facturas</div>
-                    </div>
-                    <div class="col-6 text-center">
-                        <div class="h3 fw-bold text-primary">{{ facturas_pagas }}</div>
-                        <div class="small text-muted">Pagas</div>
-                    </div>
+                {% if chart %}
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="small text-muted">
+                            <tr>
+                                <th style="width:90px;">Mes</th>
+                                <th>Ingresos</th>
+                                <th style="width:90px;" class="text-end">€</th>
+                                <th>Gastos</th>
+                                <th style="width:90px;" class="text-end">€</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for fila in chart %}
+                            <tr>
+                                <td class="small fw-semibold">{{ fila.label }}</td>
+                                <td>
+                                    <div class="progress" style="height:14px;">
+                                        <div class="progress-bar bg-success" style="width: {{ fila.ingresos_pct }}%"></div>
+                                    </div>
+                                </td>
+                                <td class="text-end small">{{ fila.ingresos|floatformat:2 }}</td>
+                                <td>
+                                    <div class="progress" style="height:14px;">
+                                        <div class="progress-bar bg-danger" style="width: {{ fila.gastos_pct }}%"></div>
+                                    </div>
+                                </td>
+                                <td class="text-end small">{{ fila.gastos|floatformat:2 }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
-
-                {% if user.es_autonomo %}
-                <div class="row mb-3">
-                    <div class="col-6 text-center">
-                        <div class="h3 fw-bold">€{{ total_gastos|floatformat:2 }}</div>
-                        <div class="small text-muted">Gastos</div>
-                    </div>
+                <div class="small text-muted mt-2">
+                    <span class="badge bg-success"> </span> Ingresos &nbsp;
+                    <span class="badge bg-danger"> </span> Gastos
                 </div>
+                {% else %}
+                <p class="text-muted mb-0">No hay datos suficientes para mostrar el gráfico.</p>
                 {% endif %}
+            </div>
+        </div>
+    </div>
 
-                {% if user.es_propietario %}
-                <div class="row mb-3">
-                    <div class="col-6 text-center">
-                        <div class="h3 fw-bold">{{ total_contratos }}</div>
-                        <div class="small text-muted">Contratos</div>
-                    </div>
-                    <div class="col-6 text-center">
-                        <div class="h3 fw-bold text-warning">{{ contratos_activos }}</div>
-                        <div class="small text-muted">Activos</div>
-                    </div>
-                </div>
-                {% endif %}
+    <div class="col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-light fw-semibold">
+                <i class="bi bi-lightning-charge me-1"></i> Acciones rápidas
+            </div>
+            <div class="card-body d-grid gap-2">
+                <a href="{% url 'facturacion:crear_factura' %}" class="btn btn-primary">
+                    <i class="bi bi-receipt me-1"></i> Nueva factura
+                </a>
+                <a href="{% url 'facturacion:crear_gasto' %}" class="btn btn-outline-danger">
+                    <i class="bi bi-wallet2 me-1"></i> Nuevo gasto
+                </a>
+                <a href="{% url 'facturacion:estimador_fiscal' %}" class="btn btn-outline-success">
+                    <i class="bi bi-calculator me-1"></i> Estimador fiscal
+                </a>
+                <a href="{% url 'facturacion:calendario_fiscal' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-calendar-check me-1"></i> Calendario fiscal
+                </a>
+                <a href="{% url 'usuarios:notificaciones' %}" class="btn btn-outline-warning">
+                    <i class="bi bi-bell me-1"></i> Notificaciones
+                    {% if notif_count %}<span class="badge bg-danger ms-1">{{ notif_count }}</span>{% endif %}
+                </a>
             </div>
         </div>
     </div>
 </div>
 
-{% if user.es_autonomo %}
-<hr class="my-4">
-<h6>Acciones rápidas</h6>
-<div class="row">
-    <div class="col-6">
-        <a href="{% url 'facturacion:crear_factura' %}" class="btn btn-outline-primary w-100">
-            <i class="bi bi-receipt me-2"></i> Nueva factura
-        </a>
-    </div>
-    <div class="col-6">
-        <a href="{% url 'facturacion:lista_gastos' %}" class="btn btn-outline-success w-100">
-            <i class="bi bi-receipt-cutoff me-2"></i> Nuevo gasto
-        </a>
-    </div>
-</div>
-{% endif %}
-
-{% if user.es_propietario %}
-<hr class="my-4">
-<h6>Acciones rápidas</h6>
-<div class="row">
-    <div class="col-6">
-        <a href="{% url 'alquileres:crear_inmueble' %}" class="btn btn-outline-primary w-100">
-            <i class="bi bi-building me-2"></i> Nuevo inmueble
-        </a>
-    </div>
-    <div class="col-6">
-        <a href="{% url 'alquileres:lista_contratos' %}" class="btn btn-outline-success w-100">
-            <i class="bi bi-file-text me-2"></i> Ver contratos
-        </a>
-    </div>
-</div>
-{% endif %}
-
-{% if user.is_superuser %}
-<hr class="my-4">
-<h6>Panel de administración</h6>
-<div class="row">
-    <div class="col-12">
-        <a href="{% url 'admin:index' %}" class="btn btn-outline-danger w-100">
-            <i class="bi bi-shield-check me-2"></i> Ir al panel admin
-        </a>
-    </div>
-</div>
-{% endif %}
-
-{% if user.es_autonomo or user.es_propietario %}
-<hr class="my-4">
-<h6>⚠️ Vencimientos Peligro</h6>
-{% if vencimientos_peligro %}
-<div class="list-group">
-    {% for v in vencimientos_peligro %}
-    <a href="{{ v.url }}" class="list-group-item list-group-item-action d-flex align-items-start py-2{% if forloop.first %} border-0 border-end bg-warning{% endif %}">
-        <div class="w-100">
-            <h6 class="mb-1">{{ v.titulo }}</h6>
-            <small class="text-muted">{{ v.dias }} días restantes</small>
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-light fw-semibold d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-exclamation-triangle me-1"></i> Próximos vencimientos</span>
+                <a href="{% url 'usuarios:notificaciones' %}" class="small">Ver todos</a>
+            </div>
+            <div class="list-group list-group-flush">
+                {% for v in vencimientos_peligro %}
+                <a href="{{ v.url }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-semibold">{{ v.titulo }}</div>
+                        <small class="text-muted">{{ v.texto }}</small>
+                    </div>
+                    <span class="badge bg-{{ v.tipo }}">{% if v.dias < 0 %}Vencida{% else %}{{ v.dias }} días{% endif %}</span>
+                </a>
+                {% empty %}
+                <div class="list-group-item text-center text-muted py-4">
+                    <i class="bi bi-check-circle text-success me-1"></i> No hay vencimientos próximos. ¡Todo al día!
+                </div>
+                {% endfor %}
+            </div>
         </div>
-    </a>
-    {% empty %}
-    <div class="list-group-item text-center py-3 text-success">
-        <i class="bi bi-check-circle me-2"></i> ¡No hay vencimientos próximos!
     </div>
-    {% endfor %}
-</div>
-{% else %}
-<div class="alert alert-success small text-center">
-    <i class="bi bi-check-circle me-2"></i> ¡No hay vencimientos próximos en los próximos 7/30 días!
-</div>
-{% endif %}
-{% endif %}
 
-<!-- KPIs Financieros -->
-{% if user.es_autonomo %}
-<hr class="my-4">
-<h6>📊 KPIs Financieros</h6>
-<div class="row">
-    <div class="col-6 text-end">
-        <div class="h4 fw-bold text-primary">{{ riesgo_cobro }}</div>
-        <div class="small text-muted">Riesgo cobro</div>
-    </div>
-    <div class="col-6 text-end">
-        <div class="h4 fw-bold">{{ promedio_dias_cobro }}</div>
-        <div class="small text-muted">Prom. días cobro</div>
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-light fw-semibold">
+                <i class="bi bi-info-circle me-1"></i> Resumen
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span>Contratos</span><strong>{{ total_contratos }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span>Contratos activos</span><strong class="text-success">{{ contratos_activos }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span>Facturas pendientes</span><strong class="text-warning">{{ facturas_pendientes }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span>Facturas pagadas</span><strong class="text-success">{{ facturas_pagas }}</strong>
+                    </li>
+                </ul>
+                <div class="mt-3 small text-muted">
+                    Consejo: desde el detalle de cada factura puedes enviar un <strong>recordatorio de cobro</strong>.
+                </div>
+            </div>
+        </div>
     </div>
 </div>
-{% endif %}
 {% endblock %}

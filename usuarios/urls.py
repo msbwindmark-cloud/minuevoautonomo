@@ -38,6 +38,7 @@ urlpatterns = [
 
     # Notificaciones
     path('notificaciones/', views.notificaciones, name='notificaciones'),
+    path('notificaciones/marcar-leidas/', views.marcar_alertas_leidas, name='marcar_alertas_leidas'),
     path('notificacion/<int:pk>/leer/', views.marcar_notificacion_leida, name='marcar_notificacion_leida'),
 
     # Copias de seguridad y auditoría

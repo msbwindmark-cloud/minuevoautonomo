@@ -121,84 +121,133 @@ def perfil_fiscal_view(request):
 
 
 @login_required
-def dashboard(request):
-    """Dashboard principal con estadísticas resumidas y predictivas."""
-    user = request.user
 
-    # Valores por defecto para cualquier tipo de usuario
+def dashboard(request):
+    """Dashboard principal con resumen y gr?ficos."""
+    from alquileres.models import Contrato
+    from facturacion.models import Factura, Gasto
+
+    user = request.user
+    hoy = timezone.now().date()
+
     total_facturas = 0
     facturas_pagas = 0
+    facturas_pendientes = 0
     total_gastos = 0
     total_contratos = 0
     contratos_activos = 0
+    importe_cobrado = 0
+    importe_pendiente = 0
+    meses_labels = []
+    meses_ingresos = []
+    meses_gastos = []
 
-    # Estadísticas dependiendo del tipo de usuario
-    if user.es_autonomo:
-        from facturacion.models import Factura, Gasto
-        total_facturas = Factura.objects.filter(creado_por=user).count()
-        facturas_pagas = Factura.objects.filter(
-            creado_por=user, estado='PAGA'
-        ).count()
-        total_gastos = Gasto.objects.filter(creado_por=user).aggregate(
-            total=Sum('base_imponible')
-        )['total'] or 0
-    elif user.es_propietario:
-        from alquileres.models import Contrato
-        total_contratos = Contrato.objects.filter(titular=user).count()
-        contratos_activos = Contrato.objects.filter(
-            titular=user, estado='ACTIVO'
-        ).count()
-    else:
-        total_facturas = 0
-        facturas_pagas = 0
-        total_gastos = 0
-        total_contratos = 0
-        contratos_activos = 0
+    if user.es_autonomo or user.is_superuser:
+        qs_facturas = Factura.objects.all() if user.is_superuser else Factura.objects.filter(creado_por=user)
+        qs_gastos = Gasto.objects.all() if user.is_superuser else Gasto.objects.filter(creado_por=user)
+        total_facturas = qs_facturas.count()
+        facturas_pagas = qs_facturas.filter(estado='PAGA').count()
+        facturas_pendientes = qs_facturas.filter(estado='EMITIDA').count()
+        total_gastos = qs_gastos.aggregate(total=Sum('base_imponible'))['total'] or 0
 
-    # ============================================================
-    # PREDICTIVO: Vencimientos y Riesgo
-    # ============================================================
+        for factura in qs_facturas.filter(estado__in=['PAGA', 'EMITIDA']):
+            total = float(factura.total)
+            if factura.estado == 'PAGA':
+                importe_cobrado += total
+            else:
+                importe_pendiente += total
+
+        # ?ltimos 6 meses
+        for i in range(5, -1, -1):
+            mes = (hoy.replace(day=1) - timedelta(days=30 * i))
+            year, month = mes.year, mes.month
+            nombre = mes.strftime('%b %y')
+            meses_labels.append(nombre)
+            ingresos_mes = 0
+            for f in qs_facturas.filter(fecha_expedicion__year=year, fecha_expedicion__month=month).exclude(estado__in=['BORRADOR', 'ANULADA']):
+                ingresos_mes += float(f.total)
+            gastos_mes = qs_gastos.filter(fecha__year=year, fecha__month=month).aggregate(total=Sum('base_imponible'))['total'] or 0
+            meses_ingresos.append(round(ingresos_mes, 2))
+            meses_gastos.append(round(float(gastos_mes), 2))
+
+    if user.es_propietario or user.is_superuser:
+        qs_contratos = Contrato.objects.all() if user.is_superuser else Contrato.objects.filter(titular=user)
+        total_contratos = qs_contratos.count()
+        contratos_activos = qs_contratos.filter(estado='ACTIVO').count()
+
+    # Vencimientos pr?ximos
     vencimientos_peligro = []
-    riesgo = user.riesgo_cobro
-    promedio_cobro = user.promedio_dias_cobro
+    if user.es_autonomo or user.is_superuser:
+        qs = Factura.objects.filter(estado='EMITIDA')
+        if not user.is_superuser:
+            qs = qs.filter(creado_por=user)
+        for f in qs.select_related('cliente')[:10]:
+            dias = ((f.fecha_expedicion + timedelta(days=30)) - hoy).days
+            if dias <= 15:
+                vencimientos_peligro.append({
+                    'titulo': f'Factura {f.numero_completo} - {f.cliente.nombre}',
+                    'dias': dias,
+                    'url': reverse('facturacion:detalle_factura', args=[f.pk]),
+                    'tipo': 'danger' if dias < 0 else 'warning',
+                    'texto': f'Vencida hace {-dias} d?as' if dias < 0 else f'Vence en {dias} d?as',
+                })
 
-    if user.es_autonomo:
-        # Facturas que vencen en los próximos 7 días
-        facturas_peligro = user.facturas_vencidas_inminentes
-        for f in facturas_peligro[:3]:
-            vencimientos_peligro.append({
-                'titulo': f'Factura {f.numero_completo}',
-                'fecha': f.fecha_expedicion,
-                'dias': max(1, (f.fecha_expedicion - timezone.now().date()).days),
-                'tipo': 'factura',
-                'url': reverse('facturacion:detalle_factura', args=[f.pk]),
-                'color': '#dc3545',
-            })
-
-    if user.es_propietario:
-        contratos_peligro = user.contratos_vencidos_inminentes
-        for c in contratos_peligro[:3]:
+    if user.es_propietario or user.is_superuser:
+        qs_c = Contrato.objects.filter(estado='ACTIVO', fecha_fin__gte=hoy, fecha_fin__lte=hoy + timedelta(days=30))
+        if not user.is_superuser:
+            qs_c = qs_c.filter(titular=user)
+        for c in qs_c.select_related('inmueble')[:5]:
+            dias = (c.fecha_fin - hoy).days
             vencimientos_peligro.append({
                 'titulo': f'Contrato {c.inmueble.titulo}',
-                'fecha': c.fecha_fin,
-                'dias': (c.fecha_fin - timezone.now().date()).days,
-                'tipo': 'contrato',
+                'dias': dias,
                 'url': reverse('alquileres:detalle_contrato', args=[c.pk]),
-                'color': '#dc3545',
+                'tipo': 'warning',
+                'texto': f'Vence en {dias} d?as',
             })
+
+    vencimientos_peligro.sort(key=lambda x: x['dias'])
+    max_bar = max(meses_ingresos + meses_gastos + [1])
+    chart = list(zip(meses_labels, meses_ingresos, meses_gastos))
+    chart = [
+        {
+            'label': l,
+            'ingresos': i,
+            'gastos': g,
+            'ingresos_pct': round((i / max_bar) * 100),
+            'gastos_pct': round((g / max_bar) * 100),
+        }
+        for l, i, g in chart
+    ]
 
     contexto = {
         'usuario': user,
         'total_facturas': total_facturas,
         'facturas_pagas': facturas_pagas,
+        'facturas_pendientes': facturas_pendientes,
         'total_gastos': total_gastos,
         'total_contratos': total_contratos,
         'contratos_activos': contratos_activos,
-        'vencimientos_peligro': vencimientos_peligro,
-        'riesgo_cobro': riesgo,
-        'promedio_dias_cobro': promedio_cobro,
+        'importe_cobrado': round(importe_cobrado, 2),
+        'importe_pendiente': round(importe_pendiente, 2),
+        'vencimientos_peligro': vencimientos_peligro[:8],
+        'chart': chart,
+        'chart_max': max_bar,
+        'meses_labels_json': json.dumps(meses_labels),
+        'meses_ingresos_json': json.dumps(meses_ingresos),
+        'meses_gastos_json': json.dumps(meses_gastos),
     }
     return render(request, 'usuarios/dashboard.html', contexto)
+
+
+@login_required
+def marcar_alertas_leidas(request):
+    """Marca como le?das las alertas de subvenci?n del usuario."""
+    from subvenciones.models import AlertaSubvencion
+    if request.method == 'POST':
+        AlertaSubvencion.objects.filter(usuario=request.user, leida=False).update(leida=True)
+        messages.success(request, 'Alertas marcadas como le?das.')
+    return redirect('usuarios:notificaciones')
 
 
 @login_required

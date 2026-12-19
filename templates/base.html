@@ -11,8 +11,17 @@
     <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
     <link rel="stylesheet" href="{% static 'vendor/sweetalert2/sweetalert2.min.css' %}">
 
+    <script>
+        (function () {
+            var t = localStorage.getItem('tema') || 'light';
+            document.documentElement.setAttribute('data-bs-theme', t);
+        })();
+    </script>
     <style>
         body { min-height: 100vh; background-color: #f5f5f5; }
+        [data-bs-theme="dark"] body { background-color: #1a1d20; }
+        [data-bs-theme="dark"] .navbar.bg-white { background-color: #212529 !important; }
+        [data-bs-theme="dark"] .card { border-color: #495057; }
         #sidebar { min-height: 100vh; }
         #sidebar .nav-link { color: rgba(255, 255, 255, .75); border-radius: .5rem; }
         #sidebar .nav-link:hover,
@@ -100,8 +109,9 @@
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a href="{% url 'usuarios:notificaciones' %}" class="nav-link">
+                        <a href="{% url 'usuarios:notificaciones' %}" class="nav-link d-flex align-items-center">
                             <i class="bi bi-bell me-2"></i> Notificaciones
+                            {% if notif_count %}<span class="badge bg-danger ms-auto">{{ notif_count }}</span>{% endif %}
                         </a>
                     </li>
                     <li class="nav-item">
@@ -202,12 +212,17 @@
                 {% endif %}
                 <span class="navbar-brand mb-0 h5">{% block page_title %}Gestión Autónomos{% endblock %}</span>
                 {% if user.is_authenticated %}
-                <a href="{% url 'usuarios:perfil' %}"
-                   class="text-secondary ms-auto d-flex align-items-center gap-2 text-decoration-none"
-                   title="Mi perfil fiscal">
-                    <i class="bi bi-person-circle fs-5"></i>
-                    <span class="small d-none d-sm-inline">{{ user.get_full_name|default:user.username }}</span>
-                </a>
+                <div class="ms-auto d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-tema" title="Cambiar tema">
+                        <i class="bi bi-moon-stars" id="icono-tema"></i>
+                    </button>
+                    <a href="{% url 'usuarios:perfil' %}"
+                       class="text-secondary d-flex align-items-center gap-2 text-decoration-none"
+                       title="Mi perfil fiscal">
+                        <i class="bi bi-person-circle fs-5"></i>
+                        <span class="small d-none d-sm-inline">{{ user.get_full_name|default:user.username }}</span>
+                    </a>
+                </div>
                 {% endif %}
             </nav>
 
@@ -261,7 +276,22 @@
 
     // Búsqueda AJAX reutilizable:
     // <form class="js-busqueda-ajax" data-ajax-target="#tabla-x"> ... </form>
-    document.querySelectorAll('form.js-busqueda-ajax').forEach(function (formulario) {
+    
+    // Tema claro/oscuro
+    (function () {
+        var btn = document.getElementById('btn-tema');
+        var icono = document.getElementById('icono-tema');
+        function aplicar(t) {
+            document.documentElement.setAttribute('data-bs-theme', t);
+            localStorage.setItem('tema', t);
+            if (icono) icono.className = t === 'dark' ? 'bi bi-sun' : 'bi bi-moon-stars';
+        }
+        aplicar(localStorage.getItem('tema') || 'light');
+        if (btn) btn.addEventListener('click', function () {
+            aplicar(document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark');
+        });
+    })();
+document.querySelectorAll('form.js-busqueda-ajax').forEach(function (formulario) {
         const selector = formulario.dataset.ajaxTarget;
         const objetivo = selector ? document.querySelector(selector) : null;
         if (!objetivo) return;
