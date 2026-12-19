@@ -15,14 +15,25 @@ from .forms import InmuebleForm
 
 @login_required
 def lista_inmuebles(request):
-    query = request.GET.get('q', '')
+    query = request.GET.get('q', '').strip()
     qs = Inmueble.objects.all()
     if query:
-        qs = qs.filter(
-            Q(titulo__icontains=query) |
-            Q(direccion__icontains=query) |
-            Q(poblacion__icontains=query)
+        condiciones = (
+            Q(titulo__icontains=query)
+            | Q(direccion__icontains=query)
+            | Q(poblacion__icontains=query)
+            | Q(provincia__icontains=query)
+            | Q(codigo_postal__icontains=query)
+            | Q(descripcion__icontains=query)
+            | Q(tipo__icontains=query)
         )
+        try:
+            from decimal import Decimal, InvalidOperation
+            precio = Decimal(query.replace(',', '.'))
+            condiciones |= Q(precio_mes=precio)
+        except (InvalidOperation, ValueError):
+            pass
+        qs = qs.filter(condiciones)
     qs = qs.order_by('-fecha_alta')
     paginator = Paginator(qs, 5)
     page = request.GET.get('page')
@@ -71,13 +82,29 @@ def editar_inmueble(request, pk):
 
 @login_required
 def lista_contratos(request):
-    query = request.GET.get('q', '')
-    qs = Contrato.objects.all()
+    query = request.GET.get('q', '').strip()
+    qs = Contrato.objects.select_related('inmueble', 'titular')
     if query:
-        qs = qs.filter(
-            Q(inmueble__titulo__icontains=query) |
-            Q(titular__nombre__icontains=query)
+        condiciones = (
+            Q(inmueble__titulo__icontains=query)
+            | Q(inmueble__direccion__icontains=query)
+            | Q(inmueble__poblacion__icontains=query)
+            | Q(titular__username__icontains=query)
+            | Q(titular__first_name__icontains=query)
+            | Q(titular__last_name__icontains=query)
+            | Q(titular__email__icontains=query)
+            | Q(estado__icontains=query)
         )
+        # Fechas: dd/mm/aaaa o aaaa-mm-dd
+        from datetime import datetime
+        for formato in ('%d/%m/%Y', '%Y-%m-%d', '%d-%m-%Y'):
+            try:
+                fecha = datetime.strptime(query, formato).date()
+            except ValueError:
+                continue
+            condiciones |= Q(fecha_inicio=fecha) | Q(fecha_fin=fecha)
+            break
+        qs = qs.filter(condiciones)
     qs = qs.order_by('-fecha_inicio')
     paginator = Paginator(qs, 5)
     page = request.GET.get('page')
