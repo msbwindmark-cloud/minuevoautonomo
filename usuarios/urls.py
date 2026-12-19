@@ -39,6 +39,7 @@ urlpatterns = [
     # Notificaciones
     path('notificaciones/', views.notificaciones, name='notificaciones'),
     path('notificaciones/marcar-leidas/', views.marcar_alertas_leidas, name='marcar_alertas_leidas'),
+    path('notificaciones/<int:pk>/leer/', views.marcar_notificacion_leida, name='marcar_notificacion_leida'),
     path('notificacion/<int:pk>/leer/', views.marcar_notificacion_leida, name='marcar_notificacion_leida'),
 
     # Copias de seguridad y auditoría
@@ -51,6 +52,4 @@ urlpatterns = [
     path('solicitar-alta/', views.solicitar_alta, name='solicitar_alta'),
     path('solicitudes-alta/', views.solicitudes_alta, name='solicitudes_alta'),
 
-    # Calendario de vencimientos
-    path('calendario-vencimientos/', views.calendario_vencimientos, name='calendario_vencimientos'),
 ]

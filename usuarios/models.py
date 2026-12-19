@@ -1,5 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser
+from django.utils import timezone
 
 
 class Usuario(AbstractUser):
@@ -266,3 +267,38 @@ class EmailLog(models.Model):
 
     def __str__(self):
         return f'[{self.get_tipo_display()}] {self.asunto} -> {self.destinatarios}'
+
+
+class Notificacion(models.Model):
+    """Notificación guardada para un usuario."""
+
+    TIPO_CHOICES = [
+        ('factura', 'Factura'),
+        ('contrato', 'Contrato'),
+        ('subvencion', 'Subvención'),
+        ('alerta', 'Alerta'),
+        ('sistema', 'Sistema'),
+    ]
+    URGENCIA_CHOICES = [
+        ('danger', 'Urgente'),
+        ('warning', 'Aviso'),
+        ('info', 'Información'),
+    ]
+
+    usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='notificaciones')
+    tipo = models.CharField(max_length=20, choices=TIPO_CHOICES, default='sistema')
+    urgencia = models.CharField(max_length=10, choices=URGENCIA_CHOICES, default='info')
+    mensaje = models.CharField(max_length=255)
+    url = models.CharField(max_length=255, blank=True)
+    fecha = models.DateField(default=timezone.localdate)
+    leida = models.BooleanField(default=False)
+    clave = models.CharField(max_length=120, blank=True, db_index=True)
+    creada_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Notificación'
+        verbose_name_plural = 'Notificaciones'
+        ordering = ['leida', '-fecha', '-creada_en']
+
+    def __str__(self):
+        return self.mensaje

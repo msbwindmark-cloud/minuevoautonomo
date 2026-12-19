@@ -242,102 +242,48 @@ def dashboard(request):
 
 @login_required
 def marcar_alertas_leidas(request):
-    """Marca como le?das las alertas de subvenci?n del usuario."""
-    from subvenciones.models import AlertaSubvencion
+    from .models import Notificacion
     if request.method == 'POST':
+        Notificacion.objects.filter(usuario=request.user, leida=False).update(leida=True)
+        from subvenciones.models import AlertaSubvencion
         AlertaSubvencion.objects.filter(usuario=request.user, leida=False).update(leida=True)
-        messages.success(request, 'Alertas marcadas como le?das.')
+        messages.success(request, 'Notificaciones marcadas como leidas.')
+    return redirect('usuarios:notificaciones')
+
+
+@login_required
+def marcar_notificacion_leida(request, pk):
+    from .models import Notificacion
+    if request.method == 'POST':
+        Notificacion.objects.filter(pk=pk, usuario=request.user).update(leida=True)
     return redirect('usuarios:notificaciones')
 
 
 @login_required
 def notificaciones(request):
-    """Notificaciones: facturas, contratos, convocatorias y alertas."""
-    from alquileres.models import Contrato
-    from facturacion.models import Factura
-    from subvenciones.models import AlertaSubvencion, Convocatoria
+    from .models import Notificacion
+    from .notificaciones import sincronizar_notificaciones
 
-    user = request.user
-    hoy = timezone.now().date()
-    notificaciones = []
+    sincronizar_notificaciones(request.user)
+    qs = Notificacion.objects.filter(usuario=request.user)
 
-    # Facturas emitidas pendientes de cobro (vencidas o que vencen en 15 días)
-    facturas = Factura.objects.filter(estado='EMITIDA').select_related('cliente')
-    if not user.es_superusuario:
-        facturas = facturas.filter(creado_por=user)
-    for factura in facturas:
-        vencimiento = factura.fecha_expedicion + timedelta(days=30)
-        dias = (vencimiento - hoy).days
-        if dias < 0:
-            urgencia, texto = 'danger', f'vencida hace {-dias} días'
-        elif dias <= 15:
-            urgencia, texto = 'warning', f'vence en {dias} días'
-        else:
-            continue
-        notificaciones.append({
-            'tipo': 'factura',
-            'urgencia': urgencia,
-            'mensaje': f'Factura {factura.numero_completo} de {factura.cliente.nombre} ({factura.total:.2f} €) {texto}',
-            'fecha': vencimiento,
-            'url': reverse('facturacion:detalle_factura', args=[factura.pk]),
-        })
-
-    # Contratos activos que vencen en los próximos 30 días
-    contratos = Contrato.objects.filter(
-        estado='ACTIVO', fecha_fin__gte=hoy, fecha_fin__lte=hoy + timedelta(days=30)
-    ).select_related('inmueble', 'titular')
-    if not user.es_superusuario:
-        contratos = contratos.filter(titular=user)
-    for contrato in contratos:
-        notificaciones.append({
-            'tipo': 'contrato',
-            'urgencia': 'warning',
-            'mensaje': f'Contrato de {contrato.inmueble.titulo} vence el {contrato.fecha_fin.strftime("%d/%m/%Y")}',
-            'fecha': contrato.fecha_fin,
-            'url': reverse('alquileres:detalle_contrato', args=[contrato.pk]),
-        })
-
-    # Convocatorias con plazo abierto que vencen en los próximos 30 días
-    convocatorias = Convocatoria.objects.filter(
-        fecha_limite_solicitud__gte=hoy,
-        fecha_limite_solicitud__lte=hoy + timedelta(days=30),
-    ).exclude(estado__in=['FINALIZADA', 'ANULADA'])
-    for convocatoria in convocatorias:
-        dias = (convocatoria.fecha_limite_solicitud - hoy).days
-        notificaciones.append({
-            'tipo': 'subvencion',
-            'urgencia': 'warning' if dias <= 7 else 'info',
-            'mensaje': f'Convocatoria «{convocatoria.titulo}»: plazo hasta el {convocatoria.fecha_limite_solicitud.strftime("%d/%m/%Y")}',
-            'fecha': convocatoria.fecha_limite_solicitud,
-            'url': reverse('subvenciones:detalle_convocatoria', args=[convocatoria.pk]),
-        })
-
-    # Alertas de subvención sin leer
-    for alerta in AlertaSubvencion.objects.filter(usuario=user, leida=False)[:5]:
-        notificaciones.append({
-            'tipo': 'alerta',
-            'urgencia': 'info',
-            'mensaje': f'Alerta: {alerta.titulo}',
-            'fecha': alerta.fecha_alerta,
-            'url': reverse('subvenciones:lista_alertas'),
-        })
-
-    # Ordenar por fecha descendente
-    notificaciones.sort(key=lambda x: x['fecha'], reverse=True)
-
-    # Búsqueda y filtros
     texto = request.GET.get('q', '').strip()
     tipo = request.GET.get('tipo', '')
     urgencia = request.GET.get('urgencia', '')
-    if texto:
-        notificaciones = [n for n in notificaciones if texto.lower() in n['mensaje'].lower()]
-    if tipo:
-        notificaciones = [n for n in notificaciones if n['tipo'] == tipo]
-    if urgencia:
-        notificaciones = [n for n in notificaciones if n['urgencia'] == urgencia]
+    estado = request.GET.get('estado', '')
 
-    # Paginación (10 por página)
-    paginador = Paginator(notificaciones, 10)
+    if texto:
+        qs = qs.filter(mensaje__icontains=texto)
+    if tipo:
+        qs = qs.filter(tipo=tipo)
+    if urgencia:
+        qs = qs.filter(urgencia=urgencia)
+    if estado == 'no_leidas':
+        qs = qs.filter(leida=False)
+    elif estado == 'leidas':
+        qs = qs.filter(leida=True)
+
+    paginador = Paginator(qs, 10)
     pagina = paginador.get_page(request.GET.get('page'))
 
     return render(request, 'usuarios/notificaciones.html', {
@@ -346,86 +292,11 @@ def notificaciones(request):
         'q': texto,
         'tipo': tipo,
         'urgencia': urgencia,
-        'tipos': [('factura', 'Facturas'), ('contrato', 'Contratos'), ('subvencion', 'Subvenciones'), ('alerta', 'Alertas')],
-        'urgencias': [('danger', 'Urgente'), ('warning', 'Aviso'), ('info', 'Información')],
+        'estado': estado,
+        'tipos': Notificacion.TIPO_CHOICES,
+        'urgencias': Notificacion.URGENCIA_CHOICES,
+        'estados': [('no_leidas', 'No leidas'), ('leidas', 'Leidas')],
     })
-
-
-@login_required
-def marcar_notificacion_leida(request, pk):
-    """Marcar una notificación como leída (AJAX)."""
-    if request.method == 'POST':
-        # En un caso real, guardarían en la base de datos
-        return JsonResponse({'status': 'ok'})
-    return JsonResponse({'status': 'error'}, status=400)
-
-
-@login_required
-def calendario_vencimientos(request):
-    """Calendario de vencimientos de facturas y contratos."""
-    user = request.user
-    desde = request.GET.get('desde', '')
-    hasta = request.GET.get('hasta', '')
-
-    from facturacion.models import Factura
-    from alquileres.models import Contrato
-
-    eventos = []
-
-    if user.es_autonomo:
-        facturas = Factura.objects.filter(
-            creado_por=user,
-            estado='EMITIDA',
-        )
-        for f in facturas:
-            eventos.append({
-                'titulo': f'Factura {f.numero_completo}',
-                'fecha': f.fecha_expedicion,
-                'tipo': 'factura',
-                'url': reverse('facturacion:detalle_factura', args=[f.pk]),
-                'color': '#dc3545',
-            })
-
-    if user.es_propietario:
-        contratos = Contrato.objects.filter(
-            titular=user,
-            estado='ACTIVO',
-        )
-        for c in contratos:
-            eventos.append({
-                'titulo': f'Contrato {c.inmueble.titulo}',
-                'fecha': c.fecha_fin,
-                'tipo': 'contrato',
-                'url': reverse('alquileres:detalle_contrato', args=[c.pk]),
-                'color': '#28a745',
-            })
-
-    # Ordenar por fecha
-    eventos.sort(key=lambda x: x['fecha'])
-
-    return render(request, 'usuarios/calendario_vencimientos.html', {
-        'eventos': eventos,
-        'desde': desde,
-        'hasta': hasta,
-    })
-
-# ============================================================
-# COPIAS DE SEGURIDAD
-# ============================================================
-
-def crear_zip_bd():
-    """Comprime la base de datos SQLite en memoria y devuelve los bytes."""
-    import io
-    import os
-    import zipfile
-
-    from django.conf import settings
-
-    ruta_bd = str(settings.DATABASES['default']['NAME'])
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as archivo_zip:
-        archivo_zip.write(ruta_bd, arcname=os.path.basename(ruta_bd))
-    return buffer.getvalue()
 
 
 def enviar_copia_seguridad(destinatarios=None, usuario=None):

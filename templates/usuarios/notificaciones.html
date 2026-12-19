@@ -5,11 +5,11 @@
 
 {% block content %}
 <div class="row justify-content-center">
-    <div class="col-lg-9">
+    <div class="col-lg-10">
         <div class="card shadow-sm mb-3">
             <div class="card-body">
                 <form method="get" class="js-busqueda-ajax row g-2 align-items-end" data-ajax-target="#lista-notificaciones">
-                    <div class="col-12 col-md-5">
+                    <div class="col-12 col-md-4">
                         <label class="form-label fw-bold small text-muted mb-1">Buscar</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="bi bi-search"></i></span>
@@ -34,10 +34,19 @@
                             {% endfor %}
                         </select>
                     </div>
-                    <div class="col-12 col-md-3">
+                    <div class="col-6 col-md-2">
+                        <label class="form-label fw-bold small text-muted mb-1">Estado</label>
+                        <select name="estado" class="form-select">
+                            <option value="">Todas</option>
+                            {% for valor, etiqueta in estados %}
+                            <option value="{{ valor }}" {% if valor == estado %}selected{% endif %}>{{ etiqueta }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-2">
                         <button type="submit" class="btn btn-primary">Filtrar</button>
                         <button type="button" class="btn btn-secondary" data-limpiar>
-                            <i class="bi bi-x-lg me-1"></i> Limpiar
+                            <i class="bi bi-x-lg"></i>
                         </button>
                     </div>
                 </form>
@@ -52,7 +61,7 @@
                     <span class="badge bg-dark">{{ total }}</span>
                     <form method="post" action="{% url 'usuarios:marcar_alertas_leidas' %}" class="d-inline">
                         {% csrf_token %}
-                        <button type="submit" class="btn btn-sm btn-outline-dark" title="Marcar alertas como leídas">
+                        <button type="submit" class="btn btn-sm btn-outline-dark" title="Marcar todas como leídas">
                             <i class="bi bi-check2-all"></i> Marcar leídas
                         </button>
                     </form>
@@ -61,7 +70,7 @@
             <div class="card-body p-0">
                 <div class="list-group list-group-flush">
                     {% for notif in notificaciones %}
-                    <a href="{{ notif.url }}" class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3">
+                    <div class="list-group-item d-flex align-items-center gap-3 py-3 {% if notif.leida %}opacity-75{% endif %}">
                         <span class="badge bg-{{ notif.urgencia }} rounded-pill p-2">
                             {% if notif.tipo == 'factura' %}<i class="bi bi-receipt"></i>
                             {% elif notif.tipo == 'contrato' %}<i class="bi bi-building"></i>
@@ -69,11 +78,28 @@
                             {% else %}<i class="bi bi-bell"></i>{% endif %}
                         </span>
                         <div class="flex-grow-1">
-                            <div class="fw-semibold">{{ notif.mensaje }}</div>
+                            <div class="{% if not notif.leida %}fw-semibold{% endif %}">
+                                {{ notif.mensaje }}
+                                {% if notif.leida %}<span class="badge bg-secondary ms-1">Leída</span>{% endif %}
+                            </div>
                             <small class="text-muted">{{ notif.fecha|date:"d/m/Y" }}</small>
                         </div>
-                        <i class="bi bi-chevron-right text-muted"></i>
-                    </a>
+                        <div class="d-flex gap-1">
+                            {% if notif.url %}
+                            <a href="{{ notif.url }}" class="btn btn-sm btn-outline-primary" title="Abrir">
+                                <i class="bi bi-box-arrow-up-right"></i>
+                            </a>
+                            {% endif %}
+                            {% if not notif.leida %}
+                            <form method="post" action="{% url 'usuarios:marcar_notificacion_leida' notif.pk %}" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-secondary" title="Marcar como leída">
+                                    <i class="bi bi-check2"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
                     {% empty %}
                     <div class="text-center py-5 text-muted">
                         <i class="bi bi-bell-slash display-6 mb-2"></i>
@@ -87,11 +113,11 @@
                 <nav class="mt-2">
                     <ul class="pagination pagination-sm justify-content-center mb-0">
                         {% if notificaciones.has_previous %}
-                        <li class="page-item"><a class="page-link" href="?q={{ q }}&tipo={{ tipo }}&urgencia={{ urgencia }}&page={{ notificaciones.previous_page_number }}">Anterior</a></li>
+                        <li class="page-item"><a class="page-link" href="?q={{ q }}&tipo={{ tipo }}&urgencia={{ urgencia }}&estado={{ estado }}&page={{ notificaciones.previous_page_number }}">Anterior</a></li>
                         {% endif %}
                         <li class="page-item disabled"><span class="page-link">Página {{ notificaciones.number }} de {{ notificaciones.paginator.num_pages }}</span></li>
                         {% if notificaciones.has_next %}
-                        <li class="page-item"><a class="page-link" href="?q={{ q }}&tipo={{ tipo }}&urgencia={{ urgencia }}&page={{ notificaciones.next_page_number }}">Siguiente</a></li>
+                        <li class="page-item"><a class="page-link" href="?q={{ q }}&tipo={{ tipo }}&urgencia={{ urgencia }}&estado={{ estado }}&page={{ notificaciones.next_page_number }}">Siguiente</a></li>
                         {% endif %}
                     </ul>
                 </nav>
@@ -99,7 +125,7 @@
             {% endif %}
         </div>
         </div>
-        <div class="text-muted small mt-2 text-center">Máximo 10 por página.</div>
+        <div class="text-muted small mt-2 text-center">Notificaciones guardadas en BD. Máximo 10 por página.</div>
     </div>
 </div>
 {% endblock %}
