@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from .models import Inmueble, Contrato
 from .forms import InmuebleForm
+from usuarios.models import Usuario
 
 
 # ============================================================
