@@ -12,22 +12,25 @@
 {% block content %}
 <div class="card shadow-sm mb-4">
     <div class="card-body">
-        <div class="row g-3 align-items-center">
-            <div class="col-12 col-md-8">
+        <form method="get" class="js-busqueda-ajax row g-2 align-items-end" data-ajax-target="#tabla-alertas">
+            <div class="col-12 col-md-7 col-lg-6">
                 <label class="form-label fw-bold small text-muted mb-1">Buscar alerta</label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="bi bi-search"></i></span>
-                    <input type="text" name="q" class="form-control" placeholder="Título o descripción" value="{{ query }}">
+                    <input type="text" name="q" class="form-control" placeholder="Título, descripción, fecha…" value="{{ query }}" autocomplete="off">
                 </div>
             </div>
-            <div class="col-12 col-md-4 d-grid">
-                <a href="{% url 'subvenciones:lista_alertas' %}?q={{ query }}" class="btn btn-outline-secondary w-100">
-                    <i class="bi bi-arrow-clockwise me-1"></i> Limpiar
-                </a>
+            <div class="col-12 col-md-auto">
+                <button type="submit" class="btn btn-primary">Buscar</button>
+                <button type="button" class="btn btn-outline-secondary" data-limpiar>
+                    <i class="bi bi-x-lg me-1"></i> Limpiar
+                </button>
             </div>
-        </div>
+        </form>
     </div>
 </div>
+
+<div id="tabla-alertas">
 
 <div class="card shadow-sm">
     <div class="card-body p-0">
@@ -88,6 +91,7 @@
         <div class="text-muted small mt-2">Orden descendente (más reciente primero). Mínimo 5 por página.</div>
     </div>
 </div>
+</div>{# fin tabla-alertas #}
 
 <!-- Modal Nueva Alerta -->
 <div class="modal fade" id="modalNuevaAlerta" tabindex="-1">

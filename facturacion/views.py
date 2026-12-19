@@ -33,10 +33,16 @@ from django.forms import modelformset_factory
 
 @login_required
 def lista_clientes(request):
-    query = request.GET.get('q', '')
+    query = request.GET.get('q', '').strip()
     qs = Cliente.objects.all()
     if query:
-        qs = qs.filter(Q(nombre__icontains=query) | Q(nif_cif__icontains=query))
+        qs = qs.filter(
+            Q(nombre__icontains=query)
+            | Q(nif_cif__icontains=query)
+            | Q(email__icontains=query)
+            | Q(direccion__icontains=query)
+            | Q(tipo__icontains=query)
+        )
     qs = qs.order_by('nombre')
     paginator = Paginator(qs, 5)
     page = request.GET.get('page')
@@ -428,10 +434,25 @@ def generar_email_cobro(request, pk):
 
 @login_required
 def lista_gastos(request):
-    query = request.GET.get('q', '')
+    query = request.GET.get('q', '').strip()
     qs = Gasto.objects.all()
     if query:
-        qs = qs.filter(Q(proveedor__icontains=query) | Q(categoria__icontains=query))
+        condiciones = Q(proveedor__icontains=query) | Q(categoria__icontains=query)
+        # Importes: 123.45 o 123,45
+        try:
+            importe = Decimal(query.replace(',', '.'))
+            condiciones |= Q(base_imponible=importe) | Q(iva_deducible=importe)
+        except Exception:
+            pass
+        # Fechas: dd/mm/aaaa, aaaa-mm-dd o dd-mm-aaaa
+        for formato in ('%d/%m/%Y', '%Y-%m-%d', '%d-%m-%Y'):
+            try:
+                fecha = datetime.strptime(query, formato).date()
+            except ValueError:
+                continue
+            condiciones |= Q(fecha=fecha)
+            break
+        qs = qs.filter(condiciones)
     qs = qs.order_by('-fecha')
     paginator = Paginator(qs, 5)
     page = request.GET.get('page')

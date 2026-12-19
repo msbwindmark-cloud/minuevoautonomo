@@ -17,7 +17,7 @@
 {% block content %}
 <div class="card shadow-sm mb-4">
     <div class="card-body">
-        <form method="get" id="form-buscar-facturas" class="row g-2 align-items-end">
+        <form method="get" id="form-buscar-facturas" class="js-busqueda-ajax row g-2 align-items-end" data-ajax-target="#tabla-facturas">
             <div class="col-12 col-md-7 col-lg-6">
                 <label for="buscar-factura" class="form-label fw-bold small text-muted mb-1">Buscar factura</label>
                 <div class="input-group">
@@ -29,7 +29,7 @@
             </div>
             <div class="col-12 col-md-auto">
                 <button type="submit" class="btn btn-primary">Buscar</button>
-                <button type="button" id="limpiar-busqueda" class="btn btn-outline-secondary">
+                <button type="button" id="limpiar-busqueda" class="btn btn-outline-secondary" data-limpiar>
                     <i class="bi bi-x-lg me-1"></i> Limpiar
                 </button>
             </div>
@@ -127,56 +127,4 @@
     </div>
 </div>
 </div>{# fin tabla-facturas #}
-
-<script>
-(function () {
-    const formulario = document.getElementById('form-buscar-facturas');
-    const entrada = document.getElementById('buscar-factura');
-    const contenedor = document.getElementById('tabla-facturas');
-    const botonLimpiar = document.getElementById('limpiar-busqueda');
-    const enlaceExcel = document.getElementById('exportar-excel');
-    let temporizador = null;
-
-    function buscar() {
-        const valor = entrada.value.trim();
-        const url = new URL(window.location.href);
-        if (valor) {
-            url.searchParams.set('q', valor);
-        } else {
-            url.searchParams.delete('q');
-        }
-        url.searchParams.delete('page');
-        window.history.replaceState({}, '', url);
-        if (enlaceExcel) {
-            enlaceExcel.href = enlaceExcel.dataset.base || (enlaceExcel.dataset.base = enlaceExcel.href.split('?')[0]);
-            enlaceExcel.href = enlaceExcel.dataset.base + '?q=' + encodeURIComponent(valor);
-        }
-        fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-            .then(function (respuesta) { return respuesta.text(); })
-            .then(function (texto) {
-                const doc = new DOMParser().parseFromString(texto, 'text/html');
-                const nueva = doc.getElementById('tabla-facturas');
-                if (nueva) { contenedor.innerHTML = nueva.innerHTML; }
-            });
-    }
-
-    // Búsqueda instantánea con pequeña espera mientras escribe
-    entrada.addEventListener('input', function () {
-        clearTimeout(temporizador);
-        temporizador = setTimeout(buscar, 300);
-    });
-
-    formulario.addEventListener('submit', function (evento) {
-        evento.preventDefault();
-        clearTimeout(temporizador);
-        buscar();
-    });
-
-    botonLimpiar.addEventListener('click', function () {
-        entrada.value = '';
-        buscar();
-        entrada.focus();
-    });
-})();
-</script>
 {% endblock %}

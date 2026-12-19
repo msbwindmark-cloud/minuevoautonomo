@@ -14,14 +14,33 @@ from .models import Convocatoria, AlertaSubvencion
 
 @login_required
 def lista_convocatorias(request):
-    query = request.GET.get('q', '')
+    from datetime import datetime
+    from decimal import Decimal, InvalidOperation
+
+    query = request.GET.get('q', '').strip()
     qs = Convocatoria.objects.all()
     if query:
-        qs = qs.filter(
-            Q(titulo__icontains=query) |
-            Q(entidad_Convocante__icontains=query) |
-            Q(requitos__icontains=query)
+        condiciones = (
+            Q(titulo__icontains=query)
+            | Q(entidad_Convocante__icontains=query)
+            | Q(requisitos__icontains=query)
+            | Q(descripcion__icontains=query)
+            | Q(estado__icontains=query)
+            | Q(class_convocatoria__icontains=query)
         )
+        try:
+            importe = Decimal(query.replace(',', '.'))
+            condiciones |= Q(importe_total=importe)
+        except (InvalidOperation, ValueError):
+            pass
+        for formato in ('%d/%m/%Y', '%Y-%m-%d', '%d-%m-%Y'):
+            try:
+                fecha = datetime.strptime(query, formato).date()
+            except ValueError:
+                continue
+            condiciones |= Q(fecha_limite_solicitud=fecha) | Q(fecha_publicacion=fecha)
+            break
+        qs = qs.filter(condiciones)
     qs = qs.order_by('-fecha_publicacion')
     paginator = Paginator(qs, 5)
     page = request.GET.get('page')
@@ -67,10 +86,20 @@ def detalle_convocatoria(request, pk):
 
 @login_required
 def lista_alertas(request):
-    query = request.GET.get('q', '')
+    from datetime import datetime
+
+    query = request.GET.get('q', '').strip()
     qs = AlertaSubvencion.objects.filter(usuario=request.user)
     if query:
-        qs = qs.filter(Q(titulo__icontains=query) | Q(descripcion__icontains=query))
+        condiciones = Q(titulo__icontains=query) | Q(descripcion__icontains=query)
+        for formato in ('%d/%m/%Y', '%Y-%m-%d', '%d-%m-%Y'):
+            try:
+                fecha = datetime.strptime(query, formato).date()
+            except ValueError:
+                continue
+            condiciones |= Q(fecha_alerta=fecha)
+            break
+        qs = qs.filter(condiciones)
     qs = qs.order_by('-fecha_alerta')
     paginator = Paginator(qs, 5)
     page = request.GET.get('page')

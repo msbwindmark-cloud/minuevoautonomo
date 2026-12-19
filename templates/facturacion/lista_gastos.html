@@ -17,25 +17,25 @@
 {% block content %}
 <div class="card shadow-sm mb-4">
     <div class="card-body">
-        <form method="get" class="row g-2 align-items-end">
+        <form method="get" class="js-busqueda-ajax row g-2 align-items-end" data-ajax-target="#tabla-gastos">
             <div class="col-12 col-md-7 col-lg-6">
                 <label for="buscar-gasto" class="form-label fw-bold small text-muted mb-1">Buscar gasto</label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="bi bi-search"></i></span>
-                    <input type="text" id="buscar-gasto" name="q" class="form-control" placeholder="Proveedor o categoría" value="{{ query }}">
+                    <input type="text" id="buscar-gasto" name="q" class="form-control" placeholder="Proveedor, categoría, fecha, importe…" value="{{ query }}" autocomplete="off">
                 </div>
             </div>
             <div class="col-12 col-md-auto">
                 <button type="submit" class="btn btn-primary">Buscar</button>
-                {% if query %}
-                <a href="{% url 'facturacion:lista_gastos' %}" class="btn btn-outline-secondary">
+                <button type="button" class="btn btn-outline-secondary" data-limpiar>
                     <i class="bi bi-x-lg me-1"></i> Limpiar
-                </a>
-                {% endif %}
+                </button>
             </div>
         </form>
     </div>
 </div>
+
+<div id="tabla-gastos">
 
 <div class="card shadow-sm">
     <div class="card-body p-0">
@@ -103,4 +103,5 @@
         <div class="text-muted small mt-2">Orden descendente (más reciente primero). Mínimo 5 por página.</div>
     </div>
 </div>
+</div>{# fin tabla-gastos #}
 {% endblock %}
