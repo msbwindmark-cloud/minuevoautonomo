@@ -482,7 +482,7 @@ def exportar_excel_gastos(request):
         ('Categoría', 'categoria'),
         ('Total Gasto', 'total_gasto'),
     ]
-    return exportar_excel(request, 'gastos', 'lista_gastos', 'gastos', campos)
+    return exportar_excel(request, 'gastos', 'lista_gastos', 'gastos', 'gastos', campos)
 
 
 @login_required
@@ -498,7 +498,7 @@ def exportar_excel_facturas(request):
         ('Estado', 'estado'),
         ('Total', 'total'),
     ]
-    return exportar_excel(request, 'facturas', 'lista_facturas', 'facturas', campos)
+    return exportar_excel(request, 'facturas', 'lista_facturas', 'facturas', 'facturas', campos)
 
 
 @login_required

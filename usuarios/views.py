@@ -31,6 +31,25 @@ def inicio(request):
     return redirect('usuarios:login')
 
 
+@login_required
+def crear_usuario(request):
+    """Alta de usuarios reservada a superusuarios."""
+    if not request.user.es_superusuario:
+        messages.error(request, 'Solo un superusuario puede crear usuarios.')
+        return redirect('usuarios:dashboard')
+
+    if request.method == 'POST':
+        form = CustomUserCreationForm(request.POST)
+        if form.is_valid():
+            usuario = form.save()
+            messages.success(request, f'Usuario {usuario.username} creado correctamente.')
+            return redirect('usuarios:dashboard')
+    else:
+        form = CustomUserCreationForm()
+
+    return render(request, 'usuarios/crear_usuario.html', {'form': form})
+
+
 def login_view(request):
     """Vista de login con soporte MFA/Gmail App Password."""
     if request.user.is_authenticated:
@@ -182,10 +201,8 @@ def notificaciones(request):
     # Notificaciones de facturas próximas a vencer o vencidas
     if user.es_autonomo:
         facturas_vencidas = Factura.objects.filter(
-            cliente__creado_por=user,
+            creado_por=user,
             estado='EMITIDA',
-        ).exclude(
-            # Las pagadas no son notificaciones
         )
         # Simplificado: añadimos algunas notificaciones
         for f in facturas_vencidas[:5]:
@@ -200,14 +217,14 @@ def notificaciones(request):
     if user.es_propietario:
         hoy = timezone.now().date()
         futuros = Contrato.objects.filter(
-            propietario=user,
+            titular=user,
             fecha_fin__gte=hoy,
             fecha_fin__lte=hoy + timedelta(days=30),
         )
         for c in futuros:
             notificaciones.append({
                 'tipo': 'contrato',
-                'mensaje': f'Contrato {c.referencia} vence el {c.fecha_fin.strftime("%d/%m/%Y")}',
+                'mensaje': f'Contrato de {c.inmueble.titulo} vence el {c.fecha_fin.strftime("%d/%m/%Y")}',
                 'fecha': c.fecha_fin,
                 'url': reverse('alquileres:detalle_contrato', args=[c.pk]),
             })
@@ -243,7 +260,7 @@ def calendario_vencimientos(request):
 
     if user.es_autonomo:
         facturas = Factura.objects.filter(
-            cliente__creado_por=user,
+            creado_por=user,
             estado='EMITIDA',
         )
         for f in facturas:
@@ -257,12 +274,12 @@ def calendario_vencimientos(request):
 
     if user.es_propietario:
         contratos = Contrato.objects.filter(
-            propietario=user,
+            titular=user,
             estado='ACTIVO',
         )
         for c in contratos:
             eventos.append({
-                'titulo': f'Contrato {c.referencia}',
+                'titulo': f'Contrato {c.inmueble.titulo}',
                 'fecha': c.fecha_fin,
                 'tipo': 'contrato',
                 'url': reverse('alquileres:detalle_contrato', args=[c.pk]),

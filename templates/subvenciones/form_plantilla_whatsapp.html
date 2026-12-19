@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ accion }} plantilla WhatsApp{% endblock %}
+{% block page_title %}{{ accion }} plantilla WhatsApp{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow">
+            <div class="card-header bg-success text-white">
+                <h5 class="card-title mb-0">Nueva plantilla de WhatsApp</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="nombre" class="form-label">Nombre</label>
+                        <input type="text" id="nombre" name="nombre" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="descripcion" class="form-label">Descripción</label>
+                        <input type="text" id="descripcion" name="descripcion" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label for="contenido" class="form-label">Contenido</label>
+                        <textarea id="contenido" name="contenido" rows="6" class="form-control" required></textarea>
+                    </div>
+                    <div class="mb-4">
+                        <label for="variables" class="form-label">Variables (separadas por comas)</label>
+                        <input type="text" id="variables" name="variables" class="form-control" placeholder="nombre, fecha, importe">
+                    </div>
+                    <button type="submit" class="btn btn-success">Guardar plantilla</button>
+                    <a href="{% url 'subvenciones:plantillas_whatsapp' %}" class="btn btn-outline-secondary">Cancelar</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

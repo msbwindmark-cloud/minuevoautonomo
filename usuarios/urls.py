@@ -13,6 +13,7 @@ urlpatterns = [
 
     # Perfil y usuario
     path('perfil/', views.perfil_fiscal_view, name='perfil'),
+    path('crear-usuario/', views.crear_usuario, name='crear_usuario'),
     path('dashboard/', views.dashboard, name='dashboard'),
 
     # Notificaciones
