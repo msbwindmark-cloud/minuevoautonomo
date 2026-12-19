@@ -13,6 +13,7 @@ urlpatterns = [
 
     # Facturas
     path('facturas/', views.lista_facturas, name='lista_facturas'),
+    path('facturas/accion-lote/', views.facturas_accion_lote, name='facturas_accion_lote'),
     path('facturas/crear/', views.crear_factura, name='crear_factura'),
     path('facturas/<int:pk>/', views.detalle_factura, name='detalle_factura'),
     path('facturas/<int:pk>/editar/', views.editar_factura, name='editar_factura'),

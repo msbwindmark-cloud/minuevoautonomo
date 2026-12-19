@@ -229,6 +229,26 @@ def dashboard(request):
             ingreso_mes_actual += float(f.total)
     progreso_objetivo = min(100, round((ingreso_mes_actual / objetivo) * 100)) if objetivo > 0 else 0
 
+    # Resumen trimestral
+    trimestre = (hoy.month - 1) // 3 + 1
+    mes_inicio = (trimestre - 1) * 3 + 1
+    meses_trim = [mes_inicio, mes_inicio + 1, mes_inicio + 2]
+    ingresos_trim = 0
+    gastos_trim = 0
+    iva_repercutido_trim = 0
+    iva_soportado_trim = 0
+    if user.es_autonomo or user.is_superuser:
+        qs_t = Factura.objects.filter(borrado=False) if user.is_superuser else Factura.objects.filter(creado_por=user, borrado=False)
+        for f in qs_t.filter(fecha_expedicion__year=hoy.year, fecha_expedicion__month__in=meses_trim).exclude(estado__in=['BORRADOR', 'ANULADA']):
+            base = sum((l.subtotal for l in f.lineas.all()), 0)
+            iva = sum((l.iva_calculado for l in f.lineas.all()), 0)
+            ingresos_trim += float(base)
+            iva_repercutido_trim += float(iva)
+        qs_g = Gasto.objects.filter(borrado=False) if user.is_superuser else Gasto.objects.filter(creado_por=user, borrado=False)
+        for g in qs_g.filter(fecha__year=hoy.year, fecha__month__in=meses_trim):
+            gastos_trim += float(g.base_imponible)
+            iva_soportado_trim += float(g.base_imponible) * float(g.iva_deducible) / 100
+
     contexto = {
         'usuario': user,
         'total_facturas': total_facturas,
@@ -248,6 +268,13 @@ def dashboard(request):
         'objetivo_mensual': objetivo,
         'ingreso_mes_actual': round(ingreso_mes_actual, 2),
         'progreso_objetivo': progreso_objetivo,
+        'trimestre': trimestre,
+        'ingresos_trim': round(ingresos_trim, 2),
+        'gastos_trim': round(gastos_trim, 2),
+        'resultado_trim': round(ingresos_trim - gastos_trim, 2),
+        'iva_repercutido_trim': round(iva_repercutido_trim, 2),
+        'iva_soportado_trim': round(iva_soportado_trim, 2),
+        'iva_trim': round(iva_repercutido_trim - iva_soportado_trim, 2),
     }
     return render(request, 'usuarios/dashboard.html', contexto)
 

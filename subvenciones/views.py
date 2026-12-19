@@ -218,3 +218,14 @@ def enviar_whatsapp(request):
         'plantillas': plantillas,
         'enviando': True,
     })
+
+@login_required
+def eliminar_convocatoria(request, pk):
+    convocatoria = get_object_or_404(Convocatoria, pk=pk, borrado=False)
+    if request.method == 'POST':
+        convocatoria.borrado = True
+        convocatoria.borrado_en = timezone.now()
+        convocatoria.save(update_fields=['borrado', 'borrado_en'])
+        messages.success(request, 'Convocatoria movida a la papelera.')
+        return redirect('subvenciones:lista_convocatorias')
+    return render(request, 'facturacion/confirmar_eliminar.html', {'objeto': convocatoria, 'tipo': 'convocatoria'})

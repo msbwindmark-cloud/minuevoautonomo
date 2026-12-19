@@ -184,6 +184,21 @@
     </div>
 
     <div class="col-lg-5">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-light fw-semibold">
+                <i class="bi bi-calendar3 me-1"></i> Resumen trimestre {{ trimestre }}
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-1"><span>Ingresos</span><strong class="text-success">{{ ingresos_trim|floatformat:2 }} ?</strong></div>
+                <div class="d-flex justify-content-between mb-1"><span>Gastos</span><strong class="text-danger">{{ gastos_trim|floatformat:2 }} ?</strong></div>
+                <div class="d-flex justify-content-between mb-1"><span>Resultado</span><strong>{{ resultado_trim|floatformat:2 }} ?</strong></div>
+                <hr class="my-2">
+                <div class="d-flex justify-content-between mb-1"><span>IVA repercutido</span><span>{{ iva_repercutido_trim|floatformat:2 }} ?</span></div>
+                <div class="d-flex justify-content-between mb-1"><span>IVA soportado</span><span>{{ iva_soportado_trim|floatformat:2 }} ?</span></div>
+                <div class="d-flex justify-content-between"><span class="fw-semibold">IVA a pagar</span><strong class="text-primary">{{ iva_trim|floatformat:2 }} ?</strong></div>
+            </div>
+        </div>
+
         <div class="card shadow-sm h-100">
             <div class="card-header bg-light fw-semibold">
                 <i class="bi bi-info-circle me-1"></i> Resumen

@@ -167,3 +167,25 @@ def editar_contrato(request, pk):
     else:
         form = ContratoForm(instance=contrato)
     return render(request, 'alquileres/form_contrato.html', {'form': form, 'accion': 'Editar'})
+
+@login_required
+def eliminar_inmueble(request, pk):
+    inmueble = get_object_or_404(Inmueble, pk=pk, borrado=False)
+    if request.method == 'POST':
+        inmueble.borrado = True
+        inmueble.borrado_en = timezone.now()
+        inmueble.save(update_fields=['borrado', 'borrado_en'])
+        messages.success(request, 'Inmueble movido a la papelera.')
+        return redirect('alquileres:lista_inmuebles')
+    return render(request, 'facturacion/confirmar_eliminar.html', {'objeto': inmueble, 'tipo': 'inmueble'})
+
+@login_required
+def eliminar_contrato(request, pk):
+    contrato = get_object_or_404(Contrato, pk=pk, borrado=False)
+    if request.method == 'POST':
+        contrato.borrado = True
+        contrato.borrado_en = timezone.now()
+        contrato.save(update_fields=['borrado', 'borrado_en'])
+        messages.success(request, 'Contrato movido a la papelera.')
+        return redirect('alquileres:lista_contratos')
+    return render(request, 'facturacion/confirmar_eliminar.html', {'objeto': contrato, 'tipo': 'contrato'})

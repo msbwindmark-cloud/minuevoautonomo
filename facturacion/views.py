@@ -154,6 +154,21 @@ def _filtrar_facturas(qs, query):
 
 
 @login_required
+@login_required
+def facturas_accion_lote(request):
+    if request.method == 'POST':
+        ids = request.POST.getlist('ids')
+        accion = request.POST.get('accion')
+        qs = Factura.objects.filter(pk__in=ids, borrado=False)
+        if accion == 'marcar_pagadas':
+            n = qs.filter(estado='EMITIDA').update(estado='PAGA')
+            messages.success(request, f'{n} factura(s) marcadas como pagadas.')
+        elif accion == 'marcar_emitidas':
+            n = qs.filter(estado='BORRADOR').update(estado='EMITIDA')
+            messages.success(request, f'{n} factura(s) marcadas como emitidas.')
+    return redirect('facturacion:lista_facturas')
+
+
 def lista_facturas(request):
     query = request.GET.get('q', '')
     qs = Factura.objects.select_related('cliente', 'creado_por').filter(borrado=False)
