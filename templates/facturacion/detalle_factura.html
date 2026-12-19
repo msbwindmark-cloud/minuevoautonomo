@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+﻿{% extends 'base.html' %}
 
 {% block title %}Factura {{ factura.numero_completo }}{% endblock %}
 {% block page_title %}Factura {{ factura.numero_completo }}{% endblock %}
@@ -35,10 +35,10 @@
             <div class="card-body text-end">
                 <h5 class="card-title">Totales</h5>
                 <table class="table table-borderless">
-                    <tr><td>Base imponible:</td><td class="text-end">{{ factura.base_imponible }} €</td></tr>
-                    <tr><td>IVA:</td><td class="text-end">{{ factura.iva_total }} €</td></tr>
-                    <tr><td>IRPF:</td><td class="text-end">-{{ factura.irpf_total }} €</td></tr>
-                    <tr class="fw-bold"><td>TOTAL:</td><td class="text-end">{{ factura.total }} €</td></tr>
+                    <tr><td>Base imponible:</td><td class="text-end">{{ factura.base_imponible|floatformat:2 }} €</td></tr>
+                    <tr><td>IVA:</td><td class="text-end">{{ factura.iva_total|floatformat:2 }} €</td></tr>
+                    <tr><td>IRPF:</td><td class="text-end">-{{ factura.irpf_total|floatformat:2 }} €</td></tr>
+                    <tr class="fw-bold"><td>TOTAL:</td><td class="text-end">{{ factura.total|floatformat:2 }} €</td></tr>
                 </table>
                 <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-3">
                     <a href="{% url 'facturacion:factura_pdf' factura.pk %}" class="btn btn-success" target="_blank">
@@ -93,13 +93,13 @@
                     <tr>
                         <td>{{ linea.descripcion }}</td>
                         <td class="text-center">{{ linea.cantidad }}</td>
-                        <td class="text-end">{{ linea.precio_unitario }} €</td>
+                        <td class="text-end">{{ linea.precio_unitario|floatformat:2 }} €</td>
                         <td class="text-center">{{ linea.iva }} %</td>
                         <td class="text-center">{{ linea.irpf }} %</td>
-                        <td class="text-end">{{ linea.subtotal }} €</td>
-                        <td class="text-end">{{ linea.iva_calculado }} €</td>
-                        <td class="text-end">{{ linea.irpf_calculado }} €</td>
-                        <td class="text-end fw-bold">{{ linea.total_linea }} €</td>
+                        <td class="text-end">{{ linea.subtotal|floatformat:2 }} €</td>
+                        <td class="text-end">{{ linea.iva_calculado|floatformat:2 }} €</td>
+                        <td class="text-end">{{ linea.irpf_calculado|floatformat:2 }} €</td>
+                        <td class="text-end fw-bold">{{ linea.total_linea|floatformat:2 }} €</td>
                     </tr>
                     {% empty %}
                     <tr>

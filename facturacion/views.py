@@ -85,16 +85,53 @@ def eliminar_cliente(request, pk):
 # FACTURAS
 # ============================================================
 
+def _filtrar_facturas(qs, query):
+    """Busca por cualquier campo visible de la tabla de facturas."""
+    q = (query or '').strip()
+    if not q:
+        return qs
+
+    condiciones = (
+        Q(cliente__nombre__icontains=q)
+        | Q(cliente__nif_cif__icontains=q)
+        | Q(serie__icontains=q)
+        | Q(estado__icontains=q)
+        | Q(creado_por__username__icontains=q)
+    )
+
+    # Número de factura: acepta "0003" o "FAC-0003"
+    numero = None
+    serie = None
+    if '-' in q:
+        parte_serie, _, parte_numero = q.rpartition('-')
+        if parte_numero.isdigit():
+            numero = int(parte_numero)
+            serie = parte_serie.strip() or None
+    elif q.isdigit():
+        numero = int(q)
+    if numero is not None:
+        condicion_numero = Q(numero=numero)
+        if serie:
+            condicion_numero &= Q(serie__iexact=serie)
+        condiciones |= condicion_numero
+
+    # Fecha: acepta 19/12/2026, 2026-12-19 o 19-12-2026
+    for formato in ('%d/%m/%Y', '%Y-%m-%d', '%d-%m-%Y'):
+        try:
+            fecha = datetime.strptime(q, formato).date()
+        except ValueError:
+            continue
+        condiciones |= Q(fecha_expedicion=fecha) | Q(fecha_operacion=fecha)
+        break
+
+    return qs.filter(condiciones)
+
+
 @login_required
 def lista_facturas(request):
     query = request.GET.get('q', '')
-    qs = Factura.objects.all()
-    if query:
-        qs = qs.filter(
-            Q(cliente__nombre__icontains=query)
-            | Q(cliente__nif_cif__icontains=query)
-            | Q(serie__icontains=query)
-        )
+    qs = Factura.objects.select_related('cliente', 'creado_por').all()
+    qs = _filtrar_facturas(qs, query)
     qs = qs.order_by('-fecha_expedicion', '-numero')
     paginator = Paginator(qs, 5)
     page = request.GET.get('page')

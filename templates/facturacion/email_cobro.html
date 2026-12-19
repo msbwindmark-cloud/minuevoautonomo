@@ -1,73 +1,59 @@
 {% extends 'base.html' %}
 
-{% block title %}Email de Cobro{% endblock %}
-{% block page_title %}Email de Cobro{% endblock %}
+{% block title %}Email de cobro{% endblock %}
+{% block page_title %}Email de cobro{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
-    <div class="col-md-7 col-lg-6">
-        <div class="card shadow">
-            <div class="card-header bg-primary text-white">
-                <h5 class="card-title mb-0">Generar Email de Cobro</h5>
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0"><i class="bi bi-envelope me-2"></i>Email de cobro · {{ factura_referencia }}</h5>
+                <span class="badge bg-light text-dark">{{ factura.get_estado_display }}</span>
             </div>
             <div class="card-body">
-                <p class="small text-muted mb-4">
-                    Este es el contenido listo para copiar y pegar en tu cliente de email.
-                </p>
-                
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted mb-1">Para</label>
+                        <div class="border rounded px-2 py-2 bg-light">{{ cliente_email }}</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted mb-1">Fecha · Total</label>
+                        <div class="border rounded px-2 py-2 bg-light">{{ fecha }} · <strong>{{ total }} €</strong></div>
+                    </div>
+                </div>
+
                 <div class="mb-3">
-                    <strong>Para:</strong> {{ cliente_email }}
+                    <label class="form-label small text-muted mb-1">Asunto</label>
+                    <input type="text" class="form-control" readonly value="{{ asunto }}">
                 </div>
-                
+
                 <div class="mb-3">
-                    <strong>Asunto:</strong> {{ asunto }}
+                    <label class="form-label small text-muted mb-1">Cuerpo del email</label>
+                    <textarea id="cuerpo-email" class="form-control" rows="14" readonly>{{ contenido }}</textarea>
                 </div>
-                
-                <hr class="my-3">
-                
-                <div class="mb-3">
-                    <strong>Cuerpo del email:</strong>
-                </div>
-                
-                <div class="bg-light p-3 small" style="min-height: 300px; max-height: 300px; overflow-y: auto;">
-                    {{ contenido|linebreaksbr }}
-                </div>
-                
-                <hr class="my-3">
-                
-                <div class="row">
-                    <div class="col-6">
-                        <small>Factura:</small><br>
-                        {{ factura_referencia }}
-                    </div>
-                    <div class="col-6 text-end">
-                        <small>Total:</strong> {{ total }} €
-                    </div>
-                </div>
-                
-                <div class="row mt-3">
-                    <div class="col-6">
-                        <small>Fecha:</small><br>
-                        {{ fecha }}
-                    </div>
-                    <div class="col-6 text-end">
-                        <small>Estado:</strong> {{ factura.get_estado_display }}</small>
-                    </div>
-                </div>
-                
-                <hr class="my-3">
-                
-                <div class=" text-end">
-                    <button onclick="navigator.clipboard.writeText('{{ contenido|linebreaksbr }}')" class="btn btn-secondary small">
+
+                <div class="d-flex justify-content-end gap-2">
+                    <button type="button" id="copiar-email" class="btn btn-secondary btn-sm">
                         <i class="bi bi-clipboard me-1"></i> Copiar todo
                     </button>
-                    <a href="#" class="btn btn-primary small" onclick="window.print()">
-                        <i class="bi bi-printer me-1"></i> Imprimir/PDF
-                    </a>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
+                        <i class="bi bi-printer me-1"></i> Imprimir / PDF
+                    </button>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
+<script>
+document.getElementById('copiar-email').addEventListener('click', function () {
+    const cuerpo = document.getElementById('cuerpo-email');
+    navigator.clipboard.writeText(cuerpo.value).then(function () {
+        if (window.Swal) {
+            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Email copiado', showConfirmButton: false, timer: 1500 });
+        }
+    });
+});
+</script>
 {% endblock %}
