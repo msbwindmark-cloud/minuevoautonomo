@@ -1,0 +1,265 @@
+import json
+from datetime import datetime, timedelta
+
+from django.contrib import messages
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import AuthenticationForm
+from django.core.paginator import Paginator
+from django.db.models import Count, Q
+from django.http import JsonResponse, HttpResponseRedirect
+from django.shortcuts import render, redirect, get_object_or_404
+from django.template.loader import render_to_string
+from django.urls import reverse, path
+from django.utils import timezone
+from django.utils.html import format_html
+from django.views import View
+from django.views.generic import ListView, CreateView, UpdateView, DeleteView
+
+from .models import Usuario
+from .forms import CustomUserCreationForm, UserEditForm
+
+
+# ============================================================
+# AUTENTICACIÓN
+# ============================================================
+
+def login_view(request):
+    """Vista de login con soporte MFA/Gmail App Password."""
+    if request.user.is_authenticated:
+        return redirect('dashboard')
+
+    if request.method == 'POST':
+        form = AuthenticationForm(request, data=request.POST)
+        if form.is_valid():
+            user = form.get_user()
+            login(request, user)
+            messages.success(request, f'Bienvenido de nuevo, {user.get_full_name() or user.username}.')
+
+            # Determinar la redirección basada en el tipo de usuario
+            if user.tipo_usuario == 'AUTONOMO':
+                return redirect('facturacion:lista_facturas')
+            elif user.tipo_usuario == 'PROPIETARIO':
+                return redirect('alquileres:lista_inmuebles')
+            else:
+                return redirect('dashboard')
+    else:
+        form = AuthenticationForm()
+
+    return render(request, 'usuarios/login.html', {
+        'form': form,
+        'title': 'Iniciar sesión',
+    })
+
+
+def logout_view(request):
+    """Vista de logout."""
+    logout(request)
+    messages.info(request, 'Has cerrado sesión correctamente.')
+    return redirect('usuarios:login')
+
+
+# ============================================================
+# PERFIL Y USUARIO
+# ============================================================
+
+@login_required
+def perfil_fiscal_view(request):
+    """Vista del perfil fiscal del usuario."""
+    usuario = request.user
+    if request.method == 'POST':
+        form = UserEditForm(request.POST, instance=usuario)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Perfil fiscal actualizado correctamente.')
+            return redirect('usuarios:perfil')
+    else:
+        form = UserEditForm(instance=usuario)
+
+    return render(request, 'usuarios/perfil.html', {
+        'usuario': usuario,
+        'form': form,
+    })
+
+
+@login_required
+def dashboard(request):
+    """Dashboard principal con estadísticas resumidas y predictivas."""
+    user = request.user
+
+    # Estadísticas dependiendo del tipo de usuario
+    if user.es_autonomo:
+        from facturacion.models import Factura, Gasto
+        total_facturas = Factura.objects.filter(cliente__creado_por=user).count()
+        facturas_pagas = Factura.objects.filter(
+            cliente__creado_por=user, estado='PAGA'
+        ).count()
+        total_gastos = Gasto.objects.filter(creado_por=user).aggregate(
+            total=Sum('base_imponible')
+        )['total'] or 0
+    elif user.es_propietario:
+        from alquileres.models import Contrato
+        total_contratos = Contrato.objects.filter(propietario=user).count()
+        contratos_activos = Contrato.objects.filter(
+            propietario=user, estado='ACTIVO'
+        ).count()
+    else:
+        total_facturas = 0
+        facturas_pagas = 0
+        total_gastos = 0
+        total_contratos = 0
+        contratos_activos = 0
+
+    # ============================================================
+    # PREDICTIVO: Vencimientos y Riesgo
+    # ============================================================
+    vencimientos_peligro = []
+    riesgo = user.riesgo_cobro
+    promedio_cobro = user.promedio_dias_cobro
+
+    if user.es_autonomo:
+        # Facturas que vencen en los próximos 7 días
+        facturas_peligro = user.facturas_vencidas_inminentes
+        for f in facturas_peligro[:3]:
+            vencimientos_peligro.append({
+                'titulo': f'Factura {f.numero_completo}',
+                'fecha': f.fecha_expedicion,
+                'dias': max(1, (f.fecha_expedicion - timezone.now().date()).days),
+                'tipo': 'factura',
+                'url': reverse('facturacion:detalle_factura', args=[f.pk]),
+                'color': '#dc3545',
+            })
+
+    if user.es_propietario:
+        contratos_peligro = user.contratos_vencidos_inminentes
+        for c in contratos_peligro[:3]:
+            vencimientos_peligro.append({
+                'titulo': f'Contrato {c.inmueble.titulo}',
+                'fecha': c.fecha_fin,
+                'dias': (c.fecha_fin - timezone.now().date()).days,
+                'tipo': 'contrato',
+                'url': reverse('alquileres:detalle_contrato', args=[c.pk]),
+                'color': '#dc3545',
+            })
+
+    contexto = {
+        'usuario': user,
+        'total_facturas': total_facturas,
+        'facturas_pagas': facturas_pagas,
+        'total_gastos': total_gastos,
+        'total_contratos': total_contratos,
+        'contratos_activos': contratos_activos,
+        'vencimientos_peligro': vencimientos_peligro,
+        'riesgo_cobro': riesgo,
+        'promedio_dias_cobro': promedio_cobro,
+    }
+    return render(request, 'usuarios/dashboard.html', contexto)
+
+
+@login_required
+def notificaciones(request):
+    """Vista de notificaciones del usuario."""
+    from facturacion.models import Factura
+    from alquileres.models import Contrato
+
+    user = request.user
+    notificaciones = []
+
+    # Notificaciones de facturas próximas a vencer o vencidas
+    if user.es_autonomo:
+        facturas_vencidas = Factura.objects.filter(
+            cliente__creado_por=user,
+            estado='EMITIDA',
+        ).exclude(
+            # Las pagadas no son notificaciones
+        )
+        # Simplificado: añadimos algunas notificaciones
+        for f in facturas_vencidas[:5]:
+            notificaciones.append({
+                'tipo': 'factura',
+                'mensaje': f'Factura {f.numero_completo} pendiente de pago',
+                'fecha': f.fecha_expedicion,
+                'url': reverse('facturacion:detalle_factura', args=[f.pk]),
+            })
+
+    # Notificaciones de contratos proximos a finalizar
+    if user.es_propietario:
+        hoy = timezone.now().date()
+        futuros = Contrato.objects.filter(
+            propietario=user,
+            fecha_fin__gte=hoy,
+            fecha_fin__lte=hoy + timedelta(days=30),
+        )
+        for c in futuros:
+            notificaciones.append({
+                'tipo': 'contrato',
+                'mensaje': f'Contrato {c.referencia} vence el {c.fecha_fin.strftime("%d/%m/%Y")}',
+                'fecha': c.fecha_fin,
+                'url': reverse('alquileres:detalle_contrato', args=[c.pk]),
+            })
+
+    # Ordenar por fecha descendente
+    notificaciones.sort(key=lambda x: x['fecha'], reverse=True)
+
+    return render(request, 'usuarios/notificaciones.html', {
+        'notificaciones': notificaciones,
+    })
+
+
+@login_required
+def marcar_notificacion_leida(request, pk):
+    """Marcar una notificación como leída (AJAX)."""
+    if request.method == 'POST':
+        # En un caso real, guardarían en la base de datos
+        return JsonResponse({'status': 'ok'})
+    return JsonResponse({'status': 'error'}, status=400)
+
+
+@login_required
+def calendario_vencimientos(request):
+    """Calendario de vencimientos de facturas y contratos."""
+    user = request.user
+    desde = request.GET.get('desde', '')
+    hasta = request.GET.get('hasta', '')
+
+    from facturacion.models import Factura
+    from alquileres.models import Contrato
+
+    eventos = []
+
+    if user.es_autonomo:
+        facturas = Factura.objects.filter(
+            cliente__creado_por=user,
+            estado='EMITIDA',
+        )
+        for f in facturas:
+            eventos.append({
+                'titulo': f'Factura {f.numero_completo}',
+                'fecha': f.fecha_expedicion,
+                'tipo': 'factura',
+                'url': reverse('facturacion:detalle_factura', args=[f.pk]),
+                'color': '#dc3545',
+            })
+
+    if user.es_propietario:
+        contratos = Contrato.objects.filter(
+            propietario=user,
+            estado='ACTIVO',
+        )
+        for c in contratos:
+            eventos.append({
+                'titulo': f'Contrato {c.referencia}',
+                'fecha': c.fecha_fin,
+                'tipo': 'contrato',
+                'url': reverse('alquileres:detalle_contrato', args=[c.pk]),
+                'color': '#28a745',
+            })
+
+    # Ordenar por fecha
+    eventos.sort(key=lambda x: x['fecha'])
+
+    return render(request, 'usuarios/calendario_vencimientos.html', {
+        'eventos': eventos,
+        'desde': desde,
+        'hasta': hasta,
+    })

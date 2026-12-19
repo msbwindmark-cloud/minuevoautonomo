@@ -1,0 +1,63 @@
+from django import forms
+from .models import Cliente, Factura, LineaFactura, Gasto
+
+
+class ClienteForm(forms.ModelForm):
+    class Meta:
+        model = Cliente
+        fields = ['nombre', 'nif_cif', 'email', 'direccion', 'tipo']
+        widgets = {
+            'nombre': forms.TextInput(attrs={'class': 'form-control'}),
+            'nif_cif': forms.TextInput(attrs={'class': 'form-control'}),
+            'email': forms.EmailInput(attrs={'class': 'form-control'}),
+            'direccion': forms.TextInput(attrs={'class': 'form-control'}),
+            'tipo': forms.Select(attrs={'class': 'form-select'}),
+        }
+
+
+class FacturaForm(forms.ModelForm):
+    class Meta:
+        model = Factura
+        fields = ['serie', 'numero', 'fecha_expedicion', 'fecha_operacion', 'cliente', 'estado']
+        widgets = {
+            'serie': forms.TextInput(attrs={'class': 'form-control'}),
+            'numero': forms.NumberInput(attrs={'class': 'form-control'}),
+            'fecha_expedicion': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            'fecha_operacion': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            'cliente': forms.Select(attrs={'class': 'form-select'}),
+            'estado': forms.Select(attrs={'class': 'form-select'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Si la factura ya está emitida, bloquear edición de campos críticos
+        if self.instance and self.instance.pk and not self.instance.puede_editarse():
+            for field in self.fields:
+                self.fields[field].disabled = True
+
+
+class LineaFacturaForm(forms.ModelForm):
+    class Meta:
+        model = LineaFactura
+        fields = ['descripcion', 'cantidad', 'precio_unitario', 'iva', 'irpf']
+        widgets = {
+            'descripcion': forms.TextInput(attrs={'class': 'form-control linea-descripcion'}),
+            'cantidad': forms.NumberInput(attrs={'class': 'form-control linea-cantidad', 'step': '0.01', 'min': '0'}),
+            'precio_unitario': forms.NumberInput(attrs={'class': 'form-control linea-precio', 'step': '0.01', 'min': '0'}),
+            'iva': forms.Select(attrs={'class': 'form-select linea-iva'}),
+            'irpf': forms.NumberInput(attrs={'class': 'form-control linea-irpf', 'step': '0.01', 'min': '0'}),
+        }
+
+
+class GastoForm(forms.ModelForm):
+    class Meta:
+        model = Gasto
+        fields = ['proveedor', 'fecha', 'base_imponible', 'iva_deducible', 'categoria', 'archivo_adjunto']
+        widgets = {
+            'proveedor': forms.TextInput(attrs={'class': 'form-control'}),
+            'fecha': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            'base_imponible': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+            'iva_deducible': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+            'categoria': forms.TextInput(attrs={'class': 'form-control'}),
+            'archivo_adjunto': forms.ClearableFileInput(attrs={'class': 'form-control'}),
+        }

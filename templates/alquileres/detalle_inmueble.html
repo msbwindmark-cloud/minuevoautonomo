@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}Detalle Inmueble{% endblock %}
+{% block page_title %}Detalle Inmueble{% endblock %}
+
+{% block extra_header %}
+<a href="{% url 'alquileres:lista_inmuebles' %}" class="btn btn-outline-secondary mb-3">
+    <i class="bi bi-arrow-left me-1"></i> Volver al listado
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card shadow">
+            <div class="card-header bg-info text-white">
+                <h5 class="card-title mb-0">Detalle Inmueble</h5>
+            </div>
+            <div class="card-body">
+                <dl class="row">
+                    <dt class="col-sm-3 fw-bold">Título / Dirección</dt>
+                    <dd class="col-sm-9">{{ inmueble.titulo }}</dd>
+                    
+                    <dt class="col-sm-3 fw-bold">Tipo</dt>
+                    <dd class="col-sm-9">{{ inmueble.get_tipo_display }}</dd>
+                    
+                    <dt class="col-sm-3 fw-bold">Precio mensual</dt>
+                    <dd class="col-sm-9 text-end">{{ inmueble.precio_mes }} €</dd>
+                    
+                    <dt class="col-sm-3 fw-bold">Superficie</dt>
+                    <dd class="col-sm-9">{{ inmueble.superficie }} m²</dd>
+                    
+                    <dt class="col-sm-3 fw-bold">Descripción</dt>
+                    <dd class="col-sm-9">{{ inmueble.descripcion|default:"—" }}</dd>
+                    
+                    <dt class="col-sm-3 fw-bold">Código postal</dt>
+                    <dd class="col-sm-9">{{ inmueble.codigo_postal|default:"—" }}</dd>
+                    
+                    <dt class="col-sm-3 fw-bold">Población</dt>
+                    <dd class="col-sm-9">{{ inmueble.poblacion|default:"—" }}</dd>
+                    
+                    <dt class="col-sm-3 fw-bold">Provincia</dt>
+                    <dd class="col-sm-9">{{ inmueble.provincia|default:"—" }}</dd>
+                    
+                    <dt class="col-sm-3 fw-bold">Fecha de alta</dt>
+                    <dd class="col-sm-9">{{ inmueble.fecha_alta|date:"d/m/Y" }}</dd>
+                    
+                    <dt class="col-sm-3 fw-bold">Activo</dt>
+                    <dd class="col-sm-9">
+                        <span class="badge {% if inmueble.activo %}bg-success{% else %}bg-secondary{% endif %}">
+                            {{ inmueble.get_activo_display }}
+                        </span>
+                    </dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ accion }} Gasto{% endblock %}
+{% block page_title %}{{ accion }} Gasto{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h5 class="card-title mb-0">{{ accion }} Gasto</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data" novalidate>
+                    {% csrf_token %}
+                    {{ form.non_field_errors }}
+                    <div class="mb-3">
+                        <label class="form-label">{{ form.proveedor.label }}</label>
+                        {{ form.proveedor }}
+                        {{ form.proveedor.errors }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">{{ form.fecha.label }}</label>
+                        {{ form.fecha }}
+                        {{ form.fecha.errors }}
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">{{ form.base_imponible.label }}</label>
+                            {{ form.base_imponible }}
+                            {{ form.base_imponible.errors }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">{{ form.iva_deducible.label }}</label>
+                            {{ form.iva_deducible }}
+                            {{ form.iva_deducible.errors }}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">{{ form.categoria.label }}</label>
+                        {{ form.categoria }}
+                        {{ form.categoria.errors }}
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label">{{ form.archivo_adjunto.label }}</label>
+                        {{ form.archivo_adjunto }}
+                        {{ form.archivo_adjunto.errors }}
+                        <small class="text-muted">Ticket o factura en PDF / imagen</small>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 mt-3">{{ accion }}</button>
+                    <a href="{% url 'facturacion:lista_gastos' %}" class="btn btn-outline-secondary w-100 mt-2">Cancelar</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

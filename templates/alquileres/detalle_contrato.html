@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}Detalle Contrato{% endblock %}
+{% block page_title %}Detalle Contrato{% endblock %}
+
+{% block extra_header %}
+<a href="{% url 'alquileres:lista_contratos' %}" class="btn btn-outline-secondary mb-3">
+    <i class="bi bi-arrow-left me-1"></i> Volver al listado
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card shadow">
+            <div class="card-header bg-success text-white">
+                <h5 class="card-title mb-0">Detalle Contrato</h5>
+            </div>
+            <div class="card-body">
+                <dl class="row">
+                    <dt class="col-sm-3 fw-bold">Inmueble</dt>
+                    <dd class="col-sm-9">{{ contrato.inmueble.titulo }}</dd>
+                    
+                    <dt class="col-sm-3 fw-bold">Titular</dt>
+                    <dd class="col-sm-9">{{ contrato.titular.get_full_name|default:contrato.titular.username }}</dd>
+                    
+                    <dt class="col-sm-3 fw-bold">Fecha inicio</dt>
+                    <dd class="col-sm-9">{{ contrato.fecha_inicio|date:"d/m/Y" }}</dd>
+                    
+                    <dt class="col-sm-3 fw-bold">Fecha fin</dt>
+                    <dd class="col-sm-9">{{ contrato.fecha_fin|date:"d/m/Y" }}</dd>
+                    
+                    <dt class="col-sm-3 fw-bold">Precio contrato</dt>
+                    <dd class="col-sm-9 text-end">{{ contrato.precio_contrato }} €</dd>
+                    
+                    <dt class="col-sm-3 fw-bold">Depósito garantía</dt>
+                    <dd class="col-sm-9 text-end">{{ contrato.deposito_garantia|default:"—" }} €</dd>
+                    
+                    <dt class="col-sm-3 fw-bold">Estado</dt>
+                    <dd class="col-sm-9">
+                        <span class="badge {% if contrato.estado == 'ACTIVO' %}bg-success{% elif contrato.estado == 'VENCIDO' %}bg-danger{% elif contrato.estado == 'FINALIZADO' %}bg-primary{% else %}bg-warning{% endif %}">
+                            {{ contrato.get_estado_display }}
+                        </span>
+                    </dd>
+                    
+                    <dt class="col-sm-3 fw-bold">Fecha creación</dt>
+                    <dd class="col-sm-9">{{ contrato.fecha_creacion|date:"d/m/Y H:i" }}</dd>
+                    
+                    <dt class="col-sm-3 fw-bold">Fecha actualización</dt>
+                    <dd class="col-sm-9">{{ contrato.fecha_actualizacion|date:"d/m/Y H:i" }}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

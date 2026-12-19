@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block title %}Factura {{ factura.numero_completo }}{% endblock %}
+{% block page_title %}Factura {{ factura.numero_completo }}{% endblock %}
+
+{% block extra_header %}
+    <a href="{% url 'facturacion:lista_facturas' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Volver al listado
+    </a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">Factura {{ factura.numero_completo }}</h5>
+                <p><strong>Cliente:</strong> {{ factura.cliente.nombre }}</p>
+                <p><strong>NIF/CIF:</strong> {{ factura.cliente.nif_cif }}</p>
+                <p><strong>Fecha expedición:</strong> {{ factura.fecha_expedicion|date:"d/m/Y" }}</p>
+                <p><strong>Fecha operación:</strong> {{ factura.fecha_operacion|date:"d/m/Y" }}</p>
+                <p><strong>Estado:</strong>
+                    <span class="badge {% if factura.estado == 'EMITIDA' %}bg-success{% elif factura.estado == 'PAGADA' %}bg-primary{% elif factura.estado == 'RECTIFICATIVA' %}bg-info{% else %}bg-secondary{% endif %}">
+                        {{ factura.get_estado_display }}
+                    </span>
+                </p>
+                {% if factura.hash_encadenado %}
+                    <p><strong>Hash Veri*factu:</strong> <small class="text-muted">{{ factura.hash_encadenado }}</small></p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-body text-end">
+                <h5 class="card-title">Totales</h5>
+                <table class="table table-borderless">
+                    <tr><td>Base imponible:</td><td class="text-end">{{ factura.base_imponible }} €</td></tr>
+                    <tr><td>IVA:</td><td class="text-end">{{ factura.iva_total }} €</td></tr>
+                    <tr><td>IRPF:</td><td class="text-end">-{{ factura.irpf_total }} €</td></tr>
+                    <tr class="fw-bold"><td>TOTAL:</td><td class="text-end">{{ factura.total }} €</td></tr>
+                </table>
+                <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-3">
+                    <a href="{% url 'facturacion:factura_pdf' factura.pk %}" class="btn btn-success" target="_blank">
+                        <i class="bi bi-file-earmark-pdf"></i> Descargar PDF
+                    </a>
+                    {% if factura.puede_editarse %}
+                        <a href="{% url 'facturacion:editar_factura' factura.pk %}" class="btn btn-outline-warning">
+                            <i class="bi bi-pencil"></i> Editar
+                        </a>
+                    {% else %}
+                        <a href="{% url 'facturacion:rectificar_factura' factura.pk %}" class="btn btn-outline-info">
+                            <i class="bi bi-arrow-counterclockwise"></i> Rectificar
+                        </a>
+                    {% endif %}
+                    {% if factura.estado == 'EMITIDA' %}
+                        <a href="{% url 'facturacion:generar_email_cobro' factura.pk %}" class="btn btn-outline-primary">
+                            <i class="bi bi-envelope me-1"></i> Email Cobro
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h6 class="border-bottom pb-2 mb-3">Líneas de la factura</h6>
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Descripción</th>
+                        <th class="text-center">Cantidad</th>
+                        <th class="text-end">P. Unit.</th>
+                        <th class="text-center">IVA</th>
+                        <th class="text-center">IRPF</th>
+                        <th class="text-end">Subtotal</th>
+                        <th class="text-end">IVA</th>
+                        <th class="text-end">IRPF</th>
+                        <th class="text-end">Total línea</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for linea in lineas %}
+                    <tr>
+                        <td>{{ linea.descripcion }}</td>
+                        <td class="text-center">{{ linea.cantidad }}</td>
+                        <td class="text-end">{{ linea.precio_unitario }} €</td>
+                        <td class="text-center">{{ linea.iva }} %</td>
+                        <td class="text-center">{{ linea.irpf }} %</td>
+                        <td class="text-end">{{ linea.subtotal }} €</td>
+                        <td class="text-end">{{ linea.iva_calculado }} €</td>
+                        <td class="text-end">{{ linea.irpf_calculado }} €</td>
+                        <td class="text-end fw-bold">{{ linea.total_linea }} €</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center py-4 text-muted">Sin líneas.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+
+{% block title %}Eliminar {{ tipo }}{% endblock %}
+{% block page_title %}Eliminar {{ tipo }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-4">
+        <div class="card shadow border-danger">
+            <div class="card-header bg-danger text-white">
+                <h5 class="card-title mb-0">¿Eliminar {{ tipo }}?</h5>
+            </div>
+            <div class="card-body text-center">
+                <p><strong>{{ objeto }}</strong></p>
+                <form method="post" id="form-eliminar">
+                    {% csrf_token %}
+                    <button type="button" class="btn btn-danger w-100 mb-2" onclick="confirmarAccion('form-eliminar', 'Confirmar eliminación', 'Esta acción no se puede deshacer.', 'error')">
+                        <i class="bi bi-trash"></i> Sí, eliminar
+                    </button>
+                    <a href="{% url 'facturacion:lista_clientes' %}" class="btn btn-outline-secondary w-100">Cancelar</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

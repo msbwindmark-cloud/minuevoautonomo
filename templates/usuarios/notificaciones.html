@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block title %}Notificaciones{% endblock %}
+{% block page_title %}Notificaciones{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="card-title mb-0">Notificaciones</h5>
+            </div>
+            <div class="card-body p-0">
+                {% if notificaciones %}
+                <div class="list-group list-group-flush">
+                    {% for notif in notificaciones %}
+                    <a href="{{ notif.url }}" class="list-group-item list-group-item-action d-flex align-items-start py-3{% if forloop.first %} border-0 border-end bg-white{% endif %}">
+                        <div class="w-100">
+                            <h6 class="mb-1">{{ notif.mensaje }}</h6>
+                            <small class="text-muted">{{ notif.fecha|date:"d/m/Y" }}</small>
+                        </div>
+                        <svg class="bi flex-shrink-0 ms-2" width="16" height="16" role="img" aria-label="Ver detalles"><use xlink:href="#chevron-right"/></svg>
+                    </a>
+                    {% empty %}
+                    <div class="list-group-item text-center py-4 text-muted">
+                        <i class="bi bi-bell-slash display-6 mb-2"></i>
+                        <p class="mb-0">No hay notificaciones nuevas.</p>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-bell-slash display-6 mb-2"></i>
+                    <p class="mb-0">No hay notificaciones nuevas.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

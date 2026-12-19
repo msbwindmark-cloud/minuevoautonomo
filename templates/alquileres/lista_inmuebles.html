@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+
+{% block title %}Inmuebles{% endblock %}
+{% block page_title %}Inmuebles en Alquiler{% endblock %}
+
+{% block extra_header %}
+<a href="{% url 'alquileres:crear_inmueble' %}" class="btn btn-primary mb-3">
+    <i class="bi bi-plus-lg me-1"></i> Nuevo Inmueble
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div class="row g-3 align-items-center">
+            <div class="col-12 col-md-8">
+                <label class="form-label fw-bold small text-muted mb-1">Buscar inmueble</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" name="q" class="form-control" placeholder="Título o dirección" value="{{ query }}">
+                </div>
+            </div>
+            <div class="col-12 col-md-4 d-grid">
+                <a href="{% url 'alquileres:lista_inmuebles' %}?q={{ query }}" class="btn btn-outline-secondary w-100">
+                    <i class="bi bi-arrow-clockwise me-1"></i> Limpiar
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Título</th>
+                        <th class="text-center">Tipo</th>
+                        <th class="text-end">Precio/mes (€)</th>
+                        <th class="text-center">Superficie</th>
+                        <th class="text-center">Activo</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for inmueble in inmuebles %}
+                    <tr>
+                        <td><strong>{{ inmueble.titulo }}</strong></td>
+                        <td class="text-center">{{ inmueble.get_tipo_display }}</td>
+                        <td class="text-end">{{ inmueble.precio_mes }}</td>
+                        <td class="text-center">{{ inmueble.superficie }} m²</td>
+                        <td class="text-center">
+                            <span class="badge {% if inmueble.activo %}bg-success{% else %}bg-secondary{% endif %}">
+                                {{ inmueble.get_activo_display }}
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <a href="{% url 'alquileres:detalle_inmueble' inmueble.pk %}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-muted">
+                            <i class="bi bi-building display-6 mb-2"></i>
+                            <p class="mb-0">No se encontraron inmuebles.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if inmuebles.has_other_pages %}
+        <nav aria-label="Paginación inmuebles" class="mt-3">
+            <ul class="pagination justify-content-center">
+                {% if inmuebles.has_previous %}<li class="page-item"><a class="page-link" href="?q={{ query }}&page={{ inmuebles.previous_page_number }}">Anterior</a></li>{% endif %}
+                {% for num in inmuebles.paginator.page_range %}
+                    {% if inmuebles.number == num %}<li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                    {% elif num > inmuebles.number|add:'-3' and num < inmuebles.number|add:'3' %}<li class="page-item"><a class="page-link" href="?q={{ query }}&page={{ num }}">{{ num }}</a></li>{% endif %}
+                {% endfor %}
+                {% if inmuebles.has_next %}<li class="page-item"><a class="page-link" href="?q={{ query }}&page={{ inmuebles.next_page_number }}">Siguiente</a></li>{% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        <div class="text-muted small mt-2">Orden descendente (más reciente primero). Mínimo 5 por página.</div>
+    </div>
+</div>
+{% endblock %}

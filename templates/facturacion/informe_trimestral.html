@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block title %}Informe Fiscal Trimestral{% endblock %}
+{% block page_title %}Informe Fiscal Trimestral{% endblock %}
+
+{% block extra_header %}
+<a href="{% url 'facturacion:informe_trimestral' %}" class="btn btn-primary mb-3">
+    <i class="bi bi-file-text me-1"></i> Generar Informe PDF
+</a>
+<a href="{% url 'facturacion:lista_facturas' %}" class="btn btn-outline-secondary mb-3">
+    <i class="bi bi-eye me-1"></i> Ver Facturas
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card shadow">
+            <div class="card-header bg-success text-white">
+                <h5 class="card-title mb-0">Informe Fiscal Trimestral</h5>
+            </div>
+            <div class="card-body">
+                <p class="small text-muted mb-4">Genera tu informe trimestral SIAE/Autónomos con los datos de facturas y gastos.</p>
+                
+                <div class="row mb-4">
+                    <div class="col-6">
+                        <h6>Año: {{ ano }}</h6>
+                    </div>
+                    <div class="col-6 text-end">
+                        <h6>Usuario: {{ usuario.get_full_name|default:usuario.username }}</h6>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <h6>Resumen Anual</h6>
+                <div class="row">
+                    <div class="col-6 text-end fw-bold">
+                        Base Imponible Neta: {{ base_anual }} €
+                    </div>
+                    <div class="col-6 text-end fw-bold">
+                        IVA Neto: {{ iva_anual }} €
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-6 text-end fw-bold">
+                        IRPF Retenido: {{ irpf_anual }} €
+                    </div>
+                    <div class="col-6 text-end fw-bold">
+                        TOTAL A PAGAR: {{ total_anual }} € ⬅️
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <h6>Desglose por Trimestres</h6>
+                <div table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Trim.</th>
+                                <th>Meses</th>
+                                <th>Base Fact.</th>
+                                <th>IVA Fact.</th>
+                                <th>IRPF Fact.</th>
+                                <th>Base G.</th>
+                                <th>IVA G.</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for t in trimestres %}
+                            <tr>
+                                <td>{{ t.numero }}</td>
+                                <td>{{ t.meses }}</td>
+                                <td>{{ t.base_facturas|floatformat:2 }} €</td>
+                                <td>{{ t.iva_facturas|floatformat:2 }} €</td>
+                                <td>{{ t.irpf_facturas|floatformat:2 }} €</td>
+                                <td>{{ t.base_gastos|floatformat:2 }} €</td>
+                                <td>{{ t.iva_gastos|floatformat:2 }} €</td>
+                                <td>{{ t.total|floatformat:2 }} €</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="8" class="text-center py-3 text-muted">No hay datos para el trimestre.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <hr>
+                
+                <p class="small text-muted">
+                    Este informe resume tus operaciones trimestrales para la declaración de IVA (Modelo 303) e IRPF (Modelo 131).
+                    Los datos incluyen facturas emitidas y gastos deducibles asociados a tu cuenta de usuario.
+                </p>
+                
+                <div class="mt-4">
+                    <a href="{% url 'facturacion:factura_pdf' factura.pk %}" class="btn btn-outline-secondary" target="_blank">
+                        <i class="bi bi-file-pdf me-1"></i> Descargar PDF Completo
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

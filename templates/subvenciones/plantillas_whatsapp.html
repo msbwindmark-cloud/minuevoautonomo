@@ -1,0 +1,227 @@
+{% extends 'base.html' %}
+
+{% block title %}Plantillas WhatsApp{% endblock %}
+{% block page_title %}Plantillas WhatsApp{% endblock %}
+
+{% block extra_header %}
+<a href="{% url 'subvenciones:crear_plantilla_whatsapp' %}" class="btn btn-primary mb-3">
+    <i class="bi bi-plus me-1"></i> Nueva Plantilla
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card shadow">
+            <div class="card-header bg-info text-white">
+                <h5 class="card-title mb-0">Plantillas WhatsApp</h5>
+            </div>
+            <div class="card-body">
+                
+                {% if request.enviando %}
+                <div class="alert alert-info mb-3">
+                    <h6>Enviando mensaje WhatsApp...</h6>
+                    <p>El mensaje ha sido simulado y guardado en el historial.</p>
+                </div>
+                {% endif %}
+                
+                <div class="mb-3">
+                    <label class="form-label">Destinatario</label>
+                    <input type="text" id="destino" class="form-control" placeholder="Email o teléfono">
+                </div>
+                
+                <div class="row g-3">
+                    <div class="col-6">
+                        <label>Nombre:</label> <input type="text" id="var_nombre" class="form-control">
+                    </div>
+                    <div class="col-6">
+                        <label>Monto:</label> <input type="text" id="var_monto" class="form-control">
+                    </div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-6">
+                        <label>Factura:</label> <input type="text" id="var_factura" class="form-control">
+                    </div>
+                    <div class="col-6">
+                        <label>Fecha:</label> <input type="text" id="var_fecha" class="form-control">
+                    </div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-6">
+                        <label>Contrato:</label> <input type="text" id="var_contrato" class="form-control">
+                    </div>
+                    <div class="col-6">
+                        <label>Vencimiento:</label> <input type="text" id="var_vencimiento" class="form-control">
+                    </div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-6">
+                        <label>Entidad:</label> <input type="text" id="var_entidad" class="form-control">
+                    </div>
+                    <div class="col-6">
+                        <label>Enlace:</label> <input type="text" id="var_enlace" class="form-control">
+                    </div>
+                </div>
+                
+                <div class="mt-3">
+                    <select id="template_select" class="form-select w-100 mb-3">
+                        <option value="">-- Seleccione una plantilla --</option>
+                        {% for p in plantillas %}
+                        <option value="{{ p.id }}" data-contenido="{{ p.contenido|default:'' }}" data-variables="{{ p.variables|default:[]|join:'|' }}">
+                            {{ p.nombre }}
+                        </option>
+                        {% empty %}
+                        <option disabled>No hay plantillas disponibles</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <textarea id "contenido_preview" class="form-control d-none" rows="3"></textarea>
+                
+                <button id="btn_enviar" class="btn btn-primary w-100 mt-3" disabled>
+                    <i class="bi bi-send me-2"></i> Enviar WhatsApp
+                </button>
+                
+                <hr class="my-4">
+                
+                <h6>Plantillas Disponibles</h6>
+                {% if plantillas %}
+                <div class="list-group mb-3">
+                    {% for p in plantillas %}
+                    <a href="#" class="list-group-item list-group-item-action small" 
+                       data-template-id="{{ p.id }}"
+                       data-template-nombre="{{ p.nombre }}"
+                       data-template-contenido="{{ p.contenido|default:'' }}">
+                        {{ p.nombre }}
+                    </a>
+                    {% empty %}
+                    <span class="list-group-item text-muted">No hay plantillas activas</span>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="alert alert-warning small">
+                    Aún no has creado ninguna plantilla. Haz clic en "Nueva Plantilla" arriba.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Cargar plantilla al seleccionar
+    const templateSelect = document.getElementById('template_select');
+    const btnEnviar = document.getElementById('btn_enviar');
+    const destinoInput = document.getElementById('destino');
+    const contenidoPreview = document.getElementById('contenido_preview');
+    
+    templateSelect.addEventListener('change', function() {
+        const selectedOption = this.options[this.selectedIndex];
+        const templateId = selectedOption.value;
+        const templateContenido = selectedOption.getAttribute('data-contenido');
+        const templateVariables = selectedOption.getAttribute('data-variables');
+        
+        if (templateId) {
+            // Llenar el textarea con el contenido de la plantilla
+            contenidoPreview.value = templateContenido;
+            
+            // Llenar los campos de variables (ejemplo simple)
+            const variablesArray = templateVariables ? templateVariables.split('|') : [];
+            // Aquí podríamos rellenar automáticamente los inputs var_nombre, var_monto, etc.
+            
+            btnEnviar.disabled = false;
+        } else {
+            contenidoPreview.value = '';
+            btnEnviar.disabled = true;
+        }
+    });
+    
+    // Función para enviar WhatsApp (simulado)
+    window.enviarWhatsApp = function() {
+        const destino = destinoInput.value.trim();
+        const templateId = templateSelect.value;
+        
+        if (!destino) {
+            alert('Por favor, ingrese un destinatario (email o teléfono).');
+            return;
+        }
+        
+        if (!templateId) {
+            alert('Por favor, seleccione una plantilla.');
+            return;
+        }
+        
+        // Mostrar que se está enviando
+        btnEnviar.disabled = true;
+        btnEnviar.innerHTML = '<i class="bi bi-loader bi-spin me-2"></i> Enviando...';
+        
+        // Llamada AJAX al endpoint de envío
+        fetch('{% url "subvenciones:enviar_whatsapp" %}', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCSRFToken(),
+            },
+            body: new FormData({
+                'template_id': templateId,
+                'destino': destino,
+                'var_nombre': document.getElementById('var_nombre').value,
+                'var_monto': document.getElementById('var_monto').value,
+                'var_factura': document.getElementById('var_factura').value,
+                'var_fecha': document.getElementById('var_fecha').value,
+                'var_contrato': document.getElementById('var_contrato').value,
+                'var_vencimiento': document.getElementById('var_vencimiento').value,
+                'var_entidad': document.getElementById('var_entidad').value,
+                'var_enlace': document.getElementById('var_enlace').value,
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            btnEnviar.disabled = false;
+            btnEnviar.innerHTML = '<i class="bi bi-send me-2"></i> Enviar WhatsApp';
+            
+            if (data.success) {
+                alert('¡Mensaje enviado correctamente!');
+                // Recargar o cerrar modal
+                location.reload();
+            } else {
+                alert('Error al enviar: ' + (data.error || 'Unknown error'));
+            }
+        })
+        .catch(error => {
+            btnEnviar.disabled = false;
+            btnEnviar.innerHTML = '<i class="bi bi-send me-2"></i> Enviar WhatsApp';
+            alert('Error de conexión: ' + error.message);
+        });
+    };
+    
+    // Autoprevisualizar contenido de plantilla al hacer click en la lista
+    document.querySelectorAll('.list-group-item[data-template-id]').forEach(function(item) {
+        item.addEventListener('click', function() {
+            const templateId = this.getAttribute('data-template-id');
+            const templateNombre = this.getAttribute('data-template-nombre');
+            const templateContenido = this.getAttribute('data-template-contenido');
+            
+            // Seleccionar en el dropdown
+            templateSelect.value = templateId;
+            templateSelect.dispatchEvent(new Event('change'));
+            
+            // Mostrar nombre en el área superior
+            alert(`Plantilla cargada: ${templateNombre}`);
+        });
+    });
+    
+    // Helper para obtener token CSRF
+    function getCSRFToken() {
+        var cookies = document.cookie.split(';');
+        for (var i = 0; i < cookies.length; i++) {
+            var cookie = cookies[i].trim();
+            if (cookie.startsWith('csrftoken=')) {
+                return cookie.substring('csrftoken='.length, cookie.length);
+            }
+        }
+        return '';
+    }
+</script>
+{% endblock %}

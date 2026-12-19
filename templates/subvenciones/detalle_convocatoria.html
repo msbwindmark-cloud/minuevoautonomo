@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}Detalle Convocatoria{% endblock %}
+{% block page_title %}Detalle Convocatoria{% endblock %}
+
+{% block extra_header %}
+<a href="{% url 'subvenciones:lista_convocatorias' %}" class="btn btn-outline-secondary mb-3">
+    <i class="bi bi-arrow-left me-1"></i> Volver al listado
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card shadow">
+            <div class="card-header bg-info text-white">
+                <h5 class="card-title mb-0">Detalle Convocatoria</h5>
+            </div>
+            <div class="card-body">
+                <dl class="row">
+                    <dt class="col-sm-3 fw-bold">Título</dt>
+                    <dd class="col-sm-9">{{ convocatoria.titulo }}</dd>
+                    
+                    <dt class="col-sm-3 fw-bold">Entidad convocante</dt>
+                    <dd class="col-sm-9">{{ convocatoria.entidad_Convocante }}</dd>
+                    
+                    <dt class="col-sm-3 fw-bold">Clase</dt>
+                    <dd class="col-sm-9">{{ convocatoria.get_class_convocatoria_display }}</dd>
+                    
+                    <dt class="col-sm-3 fw-bold">Estado</dt>
+                    <dd class="col-sm-9">
+                        <span class="badge {% if convocatoria.estado == 'ABIERTA' %}bg-success{% elif convocatoria.estado == 'CERRADA' %}bg-warning{% elif convocatoria.estado == 'FINALIZADA' %}bg-info{% else %}bg-danger{% endif %}">
+                            {{ convocatoria.get_estado_display }}
+                        </span>
+                    </dd>
+                    
+                    <dt class="col-sm-3 fw-bold">Fecha publicación</dt>
+                    <dd class="col-sm-9">{{ convocatoria.fecha_publicacion|date:"d/m/Y" }}</dd>
+                    
+                    <dt class="col-sm-3 fw-bold">Fecha límite solicitud</dt>
+                    <dd class="col-sm-9">{{ convocatoria.fecha_limite_solicitud|date:"d/m/Y" }}</dd>
+                    
+                    <dt class="col-sm-3 fw-bold">Importe total</dt>
+                    <dd class="col-sm-9 text-end">{{ convocatoria.importe_total }} €</dd>
+                    
+                    <dt class="col-sm-3 fw-bold">Requisitos</dt>
+                    <dd class="col-sm-9">{{ convocatoria.requisitos|default:"—" }}</dd>
+                    
+                    <dt class="col-sm-3 fw-bold">Creado en</dt>
+                    <dd class="col-sm-9">{{ convocatoria.creado_en|date:"d/m/Y H:i" }}</dd>
+                    
+                    <dt class="col-sm-3 fw-bold">Actualizado en</dt>
+                    <dd class="col-sm-9">{{ convocatoria.actualizado_en|date:"d/m/Y H:i" }}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

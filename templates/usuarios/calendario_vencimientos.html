@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}Calendario de vencimientos{% endblock %}
+{% block page_title %}Calendario de vencimientos{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow">
+            <div class="card-header bg-info text-white">
+                <h5 class="card-title mb-0">Calendario de vencimientos</h5>
+            </div>
+            <div class="card-body p-0">
+                {% if eventos %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Tipo</th>
+                                <th>Descripción</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for evento in eventos %}
+                            <tr>
+                                <td class="font-small text-muted">{{ evento.fecha|date:"d/m/Y" }}</td>
+                                <td><span class="badge bg-{{ evento.color == '#dc3545' ? 'danger' : 'success' }} text-white">{{ evento.tipo }}</span></td>
+                                <td>
+                                    <a href="{{ evento.url }}">{{ evento.titulo }}</a>
+                                </td>
+                                <td></td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-4 text-muted">
+                                    <i class="bi bi-calendar-x display-6 mb-2"></i>
+                                    <p class="mb-0">No hay vencimientos próximos.</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-calendar-x display-6 mb-2"></i>
+                    <p class="mb-0">No hay vencimientos próximos.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

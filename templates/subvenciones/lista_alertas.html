@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+
+{% block title %}Alertas{% endblock %}
+{% block page_title %}Alertas de Subvenciones{% endblock %}
+
+{% block extra_header %}
+<a href="#" class="btn btn-info mb-3" data-bs-toggle="modal" data-bs-target="#modalNuevaAlerta">
+    <i class="bi bi-bell me-1"></i> Nueva Alerta
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div class="row g-3 align-items-center">
+            <div class="col-12 col-md-8">
+                <label class="form-label fw-bold small text-muted mb-1">Buscar alerta</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" name="q" class="form-control" placeholder="Título o descripción" value="{{ query }}">
+                </div>
+            </div>
+            <div class="col-12 col-md-4 d-grid">
+                <a href="{% url 'subvenciones:lista_alertas' %}?q={{ query }}" class="btn btn-outline-secondary w-100">
+                    <i class="bi bi-arrow-clockwise me-1"></i> Limpiar
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Título</th>
+                        <th>Usuario</th>
+                        <th class="text-center">Convocatoria</th>
+                        <th class="text-center">Fecha alerta</th>
+                        <th class="text-center">Leída</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for alerta in alertas %}
+                    <tr>
+                        <td><strong>{{ alerta.titulo }}</strong></td>
+                        <td>{{ alerta.usuario.get_full_name|default:alerta.usuario.username }}</td>
+                        <td>{{ alerta.convocatoria.titulo|default:"—" }}</td>
+                        <td class="text-center">{{ alerta.fecha_alerta|date:"d/m/Y" }}</td>
+                        <td class="text-center">
+                            <span class="badge {% if alerta.leida %}bg-primary{% else %}bg-warning{% endif %}">
+                                {{ alerta.get_leida_display }}
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <a href="{% url 'subvenciones:detalle_convocatoria' alerta.convocatoria.pk %}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-muted">
+                            <i class="bi bi-bell-slash display-6 mb-2"></i>
+                            <p class="mb-0">No hay alertas nuevas.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if alertas.has_other_pages %}
+        <nav aria-label="Paginación alertas" class="mt-3">
+            <ul class="pagination justify-content-center">
+                {% if alertas.has_previous %}<li class="page-item"><a class="page-link" href="?q={{ query }}&page={{ alertas.previous_page_number }}">Anterior</a></li>{% endif %}
+                {% for num in alertas.paginator.page_range %}
+                    {% if alertas.number == num %}<li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                    {% elif num > alertas.number|add:'-3' and num < alertas.number|add:'3' %}<li class="page-item"><a class="page-link" href="?q={{ query }}&page={{ num }}">{{ num }}</a></li>{% endif %}
+                {% endfor %}
+                {% if alertas.has_next %}<li class="page-item"><a class="page-link" href="?q={{ query }}&page={{ alertas.next_page_number }}">Siguiente</a></li>{% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        <div class="text-muted small mt-2">Orden descendente (más reciente primero). Mínimo 5 por página.</div>
+    </div>
+</div>
+
+<!-- Modal Nueva Alerta -->
+<div class="modal fade" id="modalNuevaAlerta" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Nueva Alerta de Subvención</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Seleccione una convocatoria existente o cree una nueva:</p>
+                <form method="post" action="">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label>Convocatoria</label>
+                        <select class="form-select" name="convocatoria_id" required>
+                            <option value="">-- Seleccione una convocatoria --</option>
+                            {% for c in convocatorias %}
+                                <option value="{{ c.pk }}">{{ c.titulo }}</option>
+                            {% empty %}
+                                <option value="" disabled>No hay convocatorias</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Crear alerta</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block title %}Email de Cobro{% endblock %}
+{% block page_title %}Email de Cobro{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h5 class="card-title mb-0">Generar Email de Cobro</h5>
+            </div>
+            <div class="card-body">
+                <p class="small text-muted mb-4">
+                    Este es el contenido listo para copiar y pegar en tu cliente de email.
+                </p>
+                
+                <div class="mb-3">
+                    <strong>Para:</strong> {{ cliente_email }}
+                </div>
+                
+                <div class="mb-3">
+                    <strong>Asunto:</strong> {{ asunto }}
+                </div>
+                
+                <hr class="my-3">
+                
+                <div class="mb-3">
+                    <strong>Cuerpo del email:</strong>
+                </div>
+                
+                <div class="bg-light p-3 small" style="min-height: 300px; max-height: 300px; overflow-y: auto;">
+                    {{ contenido|linebreaksbr }}
+                </div>
+                
+                <hr class="my-3">
+                
+                <div class="row">
+                    <div class="col-6">
+                        <small>Factura:</small><br>
+                        {{ factura_referencia }}
+                    </div>
+                    <div class="col-6 text-end">
+                        <small>Total:</strong> {{ total }} €
+                    </div>
+                </div>
+                
+                <div class="row mt-3">
+                    <div class="col-6">
+                        <small>Fecha:</small><br>
+                        {{ fecha }}
+                    </div>
+                    <div class="col-6 text-end">
+                        <small>Estado:</strong> {{ factura.get_estado_display }}</small>
+                    </div>
+                </div>
+                
+                <hr class="my-3">
+                
+                <div class=" text-end">
+                    <button onclick="navigator.clipboard.writeText('{{ contenido|linebreaksbr }}')" class="btn btn-secondary small">
+                        <i class="bi bi-clipboard me-1"></i> Copiar todo
+                    </button>
+                    <a href="#" class="btn btn-primary small" onclick="window.print()">
+                        <i class="bi bi-printer me-1"></i> Imprimir/PDF
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
