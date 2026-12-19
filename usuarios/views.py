@@ -458,6 +458,24 @@ def enviar_copia_seguridad(destinatarios=None):
 
 
 @login_required
+def enviar_resumen_semanal(request):
+    """Envía el resumen semanal ahora (solo superusuario)."""
+    if not request.user.es_superusuario:
+        messages.error(request, 'Solo un superusuario puede hacer esto.')
+        return redirect('usuarios:dashboard')
+    if request.method == 'POST':
+        from io import StringIO
+        from django.core.management import call_command
+        salida = StringIO()
+        try:
+            call_command('resumen_semanal', stdout=salida)
+            messages.success(request, salida.getvalue().strip() or 'Resumen semanal enviado.')
+        except Exception as error:
+            messages.error(request, f'No se pudo enviar el resumen: {str(error)[:120]}')
+    return redirect('usuarios:copias_seguridad')
+
+
+@login_required
 def copias_seguridad(request):
     """Gestión de destinatarios y envío manual de copias de seguridad."""
     from .auditoria import registrar_auditoria

@@ -64,6 +64,24 @@ def crear_cliente(request):
 
 
 @login_required
+@login_required
+def detalle_cliente(request, pk):
+    """Ficha 360 del cliente: datos, totales y facturas."""
+    cliente = get_object_or_404(Cliente, pk=pk)
+    facturas = cliente.facturas.all().order_by('-fecha_expedicion', '-id')
+    total_facturado = sum((f.total for f in facturas.exclude(estado__in=['BORRADOR', 'ANULADA'])), Decimal('0.00'))
+    total_pendiente = sum((f.total for f in facturas.filter(estado='EMITIDA')), Decimal('0.00'))
+    total_cobrado = sum((f.total for f in facturas.filter(estado='PAGA')), Decimal('0.00'))
+    return render(request, 'facturacion/detalle_cliente.html', {
+        'cliente': cliente,
+        'facturas': facturas[:20],
+        'total_facturado': total_facturado,
+        'total_pendiente': total_pendiente,
+        'total_cobrado': total_cobrado,
+        'num_facturas': facturas.count(),
+    })
+
+
 def editar_cliente(request, pk):
     cliente = get_object_or_404(Cliente, pk=pk)
     if request.method == 'POST':
