@@ -20,6 +20,10 @@ Registro cronológico de todo lo hecho en el proyecto. Actualizarlo con cada cam
 - Bugs de búsqueda: `titular__nombre` (no existe) en contratos, `requitos` (typo) en convocatorias.
 - El bloque `extra_header` se renderizaba en el `<head>`; movido debajo de la navbar.
 - `AuditLog` tenía dos `class Meta` (la segunda anulaba la primera); unificadas.
+- `crear_contrato`: faltaba el import de `Usuario` (NameError al abrir el formulario).
+- `form_contrato.html` usaba un campo inexistente (`titulo_inmueble`) y no mostraba el estado.
+- Eliminada la plantilla duplicada `FormConvocatoria.html` (mayúsculas) en favor de `form_convocatoria.html`.
+- Botones secundarios/“Volver” transparentes (`btn-outline-secondary`) convertidos a sólidos en 22 plantillas.
 
 ### Recuperación de contraseña
 - URLs estándar de Django: `/password-reset/`, `done/`, `<uidb64>/<token>/`, `complete/`.
