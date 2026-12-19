@@ -406,6 +406,48 @@ def copias_seguridad(request):
 # ============================================================
 
 @login_required
+def buscar_global(request):
+    q = (request.GET.get('q') or '').strip()
+    resultados = {}
+    total = 0
+    if q:
+        from facturacion.models import Factura, Cliente, Gasto
+        from alquileres.models import Contrato, Inmueble
+        from subvenciones.models import Convocatoria
+
+        facturas = Factura.objects.filter(
+            Q(numero__icontains=q) | Q(serie__icontains=q) | Q(cliente__nombre__icontains=q)
+        ).select_related('cliente').order_by('-fecha_expedicion')[:8]
+        clientes = Cliente.objects.filter(
+            Q(nombre__icontains=q) | Q(nif_cif__icontains=q) | Q(email__icontains=q)
+        ).order_by('nombre')[:8]
+        gastos = Gasto.objects.filter(
+            Q(proveedor__icontains=q) | Q(categoria__icontains=q)
+        ).order_by('-fecha')[:8]
+        contratos = Contrato.objects.filter(
+            Q(inmueble__titulo__icontains=q) | Q(inmueble__direccion__icontains=q) | Q(titular__username__icontains=q)
+        ).select_related('inmueble').order_by('-fecha_inicio')[:8]
+        inmuebles = Inmueble.objects.filter(
+            Q(titulo__icontains=q) | Q(direccion__icontains=q) | Q(poblacion__icontains=q)
+        ).order_by('titulo')[:8]
+        convocatorias = Convocatoria.objects.filter(
+            Q(titulo__icontains=q) | Q(entidad_Convocante__icontains=q) | Q(estado__icontains=q)
+        ).order_by('-fecha_publicacion')[:8]
+
+        resultados = {
+            'Facturas': [(f.numero_completo, reverse('facturacion:detalle_factura', args=[f.pk]), str(f.cliente.nombre)) for f in facturas],
+            'Clientes': [(c.nombre, reverse('facturacion:detalle_cliente', args=[c.pk]), c.nif_cif) for c in clientes],
+            'Gastos': [(f'{g.proveedor} - {g.fecha}', reverse('facturacion:lista_gastos') + f'?q={q}', f'{g.base_imponible} ?') for g in gastos],
+            'Contratos': [(f'Contrato #{c.pk} - {c.inmueble.titulo}', reverse('alquileres:detalle_contrato', args=[c.pk]), c.get_estado_display()) for c in contratos],
+            'Inmuebles': [(i.titulo, reverse('alquileres:lista_inmuebles') + f'?q={q}', i.direccion) for i in inmuebles],
+            'Convocatorias': [(c.titulo, reverse('subvenciones:detalle_convocatoria', args=[c.pk]), c.entidad_Convocante) for c in convocatorias],
+        }
+        resultados = {k: v for k, v in resultados.items() if v}
+        total = sum(len(v) for v in resultados.values())
+    return render(request, 'usuarios/buscar_global.html', {'q': q, 'resultados': resultados, 'total': total})
+
+
+@login_required
 def historial_emails(request):
     """Historial de emails enviados (solo superusuario)."""
     if not request.user.es_superusuario:
@@ -491,21 +533,28 @@ def solicitar_alta(request):
             )
             if destinatarios:
                 try:
+                    asunto_sol = f'Nueva solicitud de alta: {solicitud.nombre} {solicitud.apellidos}'
                     EmailMessage(
-                        subject=f'Nueva solicitud de alta: {solicitud.nombre} {solicitud.apellidos}',
+                        subject=asunto_sol,
                         body=(
                             'Ha llegado una nueva solicitud de alta.\n\n'
                             f'Nombre: {solicitud.nombre} {solicitud.apellidos}\n'
                             f'Email: {solicitud.email}\n'
-                            f'Teléfono: {solicitud.telefono or "-"}\n'
+                            f'Telefono: {solicitud.telefono or "-"}\n'
                             f'Mensaje: {solicitud.mensaje or "-"}\n\n'
-                            f'Revísala en: {request.build_absolute_uri(reverse("usuarios:solicitudes_alta"))}'
+                            f'Revisala en: {request.build_absolute_uri(reverse("usuarios:solicitudes_alta"))}'
                         ),
                         from_email=settings.DEFAULT_FROM_EMAIL,
                         to=destinatarios,
                     ).send(fail_silently=True)
-                except Exception:
-                    pass
+                    from .email_log import registrar_email
+                    registrar_email(tipo='SOLICITUD', destinatarios=destinatarios, asunto=asunto_sol, estado='OK', usuario=request.user)
+                except Exception as error:
+                    try:
+                        from .email_log import registrar_email
+                        registrar_email(tipo='SOLICITUD', destinatarios=destinatarios, asunto=asunto_sol, estado='ERROR', error=str(error), usuario=request.user)
+                    except Exception:
+                        pass
             messages.success(request, 'Solicitud enviada. Te avisaremos por email cuando se revise.')
             return redirect('usuarios:login')
     else:

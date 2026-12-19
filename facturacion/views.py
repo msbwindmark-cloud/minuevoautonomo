@@ -1182,8 +1182,18 @@ def enviar_recordatorio(request, pk):
         )
         factura.ultimo_recordatorio = timezone.now()
         factura.save(update_fields=['ultimo_recordatorio'])
+        try:
+            from usuarios.email_log import registrar_email
+            registrar_email(tipo='RECORDATORIO', destinatarios=[factura.cliente.email], asunto=datos['asunto'], estado='OK', usuario=request.user)
+        except Exception:
+            pass
         messages.success(request, f'Recordatorio enviado a {factura.cliente.email}.')
     except Exception as error:
+        try:
+            from usuarios.email_log import registrar_email
+            registrar_email(tipo='RECORDATORIO', destinatarios=[factura.cliente.email], asunto=datos.get('asunto','Recordatorio'), estado='ERROR', error=str(error), usuario=request.user)
+        except Exception:
+            pass
         messages.error(request, f'No se pudo enviar el recordatorio: {str(error)[:80]}')
     return redirect('facturacion:detalle_factura', pk=pk)
 

@@ -47,6 +47,7 @@ urlpatterns = [
     path('copias-seguridad/resumen-semanal/', views.enviar_resumen_semanal, name='enviar_resumen_semanal'),
     path('auditoria/', views.auditoria, name='auditoria'),
     path('historial-emails/', views.historial_emails, name='historial_emails'),
+    path('buscar/', views.buscar_global, name='buscar_global'),
 
     # Solicitudes de alta
     path('solicitar-alta/', views.solicitar_alta, name='solicitar_alta'),

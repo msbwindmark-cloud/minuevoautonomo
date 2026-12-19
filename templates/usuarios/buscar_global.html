@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block title %}Buscar{% endblock %}
+{% block page_title %}Búsqueda global{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-8">
+                <label class="form-label fw-bold small text-muted mb-1">Buscar en toda la aplicación</label>
+                <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Factura, cliente, gasto, contrato, inmueble, convocatoria..." autofocus>
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-search me-1"></i> Buscar</button>
+                <a href="{% url 'usuarios:buscar_global' %}" class="btn btn-secondary">Limpiar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if q %}
+<div class="mb-2 text-muted small">{{ total }} resultado{{ total|pluralize:"s" }} para "<strong>{{ q }}</strong>"</div>
+{% for grupo, items in resultados.items %}
+<div class="card shadow-sm mb-3">
+    <div class="card-header bg-light fw-semibold">{{ grupo }}</div>
+    <div class="list-group list-group-flush">
+        {% for titulo, url, detalle in items %}
+        <a href="{{ url }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">{{ titulo }}</span>
+            <span class="small text-muted ms-2">{{ detalle }}</span>
+        </a>
+        {% endfor %}
+    </div>
+</div>
+{% empty %}
+<div class="card shadow-sm">
+    <div class="card-body text-center text-muted py-5">
+        <i class="bi bi-search display-6 mb-2"></i>
+        <p class="mb-0">No se han encontrado resultados.</p>
+    </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="text-muted small">Escribe algo para buscar en facturas, clientes, gastos, contratos, inmuebles y convocatorias.</div>
+{% endif %}
+{% endblock %}
