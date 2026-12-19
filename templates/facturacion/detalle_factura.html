@@ -57,6 +57,12 @@
                         <a href="{% url 'facturacion:generar_email_cobro' factura.pk %}" class="btn btn-outline-primary">
                             <i class="bi bi-envelope me-1"></i> Email Cobro
                         </a>
+                        <form method="post" action="{% url 'facturacion:enviar_recordatorio' factura.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-outline-danger">
+                                <i class="bi bi-send me-1"></i> Enviar recordatorio
+                            </button>
+                        </form>
                     {% endif %}
                 </div>
             </div>

@@ -1,5 +1,5 @@
 from django import forms
-from .models import Cliente, Factura, LineaFactura, Gasto
+from .models import Cliente, Factura, LineaFactura, Gasto, FacturaRecurrente
 
 
 class ClienteForm(forms.ModelForm):
@@ -61,3 +61,26 @@ class GastoForm(forms.ModelForm):
             'categoria': forms.TextInput(attrs={'class': 'form-control'}),
             'archivo_adjunto': forms.ClearableFileInput(attrs={'class': 'form-control'}),
         }
+
+class FacturaRecurrenteForm(forms.ModelForm):
+    class Meta:
+        model = FacturaRecurrente
+        fields = ['cliente', 'concepto', 'base', 'iva', 'irpf', 'periodicidad', 'proxima_emision', 'activa']
+        widgets = {
+            'cliente': forms.Select(attrs={'class': 'form-select'}),
+            'concepto': forms.TextInput(attrs={'class': 'form-control'}),
+            'base': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+            'iva': forms.Select(attrs={'class': 'form-select'}),
+            'irpf': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+            'periodicidad': forms.Select(attrs={'class': 'form-select'}),
+            'proxima_emision': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            'activa': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+        }
+
+
+class ExtractoBancoForm(forms.Form):
+    archivo = forms.FileField(
+        label='Extracto bancario (CSV)',
+        widget=forms.ClearableFileInput(attrs={'class': 'form-control', 'accept': '.csv'}),
+        help_text='CSV con columnas: fecha, concepto, importe',
+    )

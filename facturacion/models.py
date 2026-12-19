@@ -1,7 +1,14 @@
+import secrets
+
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
 from usuarios.models import Usuario
+
+
+def generar_token():
+    """Token aleatorio para enlaces públicos (portal cliente, verificación QR)."""
+    return secrets.token_urlsafe(16)
 
 
 TIPO_IVA_CHOICES = [
@@ -36,6 +43,10 @@ class Cliente(models.Model):
     )
     creado_en = models.DateTimeField(auto_now_add=True, verbose_name='Creado en')
     actualizado_en = models.DateTimeField(auto_now=True, verbose_name='Actualizado en')
+    portal_token = models.CharField(
+        max_length=40, unique=True, blank=True,
+        verbose_name='Token del portal del cliente'
+    )
 
     class Meta:
         verbose_name = 'Cliente'
@@ -44,6 +55,11 @@ class Cliente(models.Model):
 
     def __str__(self):
         return f'{self.nombre} ({self.nif_cif})'
+
+    def save(self, *args, **kwargs):
+        if not self.portal_token:
+            self.portal_token = generar_token()
+        super().save(*args, **kwargs)
 
 
 class Factura(models.Model):
@@ -81,6 +97,13 @@ class Factura(models.Model):
     )
     codigo_qr_texto = models.TextField(
         blank=True, verbose_name='Texto del código QR'
+    )
+    token_verificacion = models.CharField(
+        max_length=40, unique=True, blank=True,
+        verbose_name='Token de verificación pública'
+    )
+    ultimo_recordatorio = models.DateTimeField(
+        null=True, blank=True, verbose_name='Último recordatorio de cobro'
     )
     factura_rectificativa_de = models.ForeignKey(
         'self', on_delete=models.SET_NULL, null=True, blank=True,
@@ -133,6 +156,10 @@ class Factura(models.Model):
                 f'Total: {self.total} €\n'
                 f'Hash: {self.hash_encadenado[:16]}...'
             )
+
+        # Token para el enlace público de verificación
+        if not self.token_verificacion:
+            self.token_verificacion = generar_token()
 
         super().save(*args, **kwargs)
 
@@ -254,7 +281,8 @@ class LineaFactura(models.Model):
 
     @property
     def iva_calculado(self):
-        return self.subtotal * (int(self.iva) / 100)
+        from decimal import Decimal
+        return self.subtotal * (Decimal(self.iva) / Decimal('100'))
 
     @property
     def irpf_calculado(self):
@@ -299,3 +327,91 @@ class Gasto(models.Model):
     @property
     def total_gasto(self):
         return self.base_imponible + self.iva_deducible
+
+
+PERIODICIDAD_CHOICES = [
+    ('MENSUAL', 'Mensual'),
+    ('TRIMESTRAL', 'Trimestral'),
+    ('ANUAL', 'Anual'),
+]
+
+
+class FacturaRecurrente(models.Model):
+    """Plantilla que genera facturas automáticamente cada periodo."""
+    cliente = models.ForeignKey(
+        Cliente, on_delete=models.CASCADE, related_name='facturas_recurrentes',
+        verbose_name='Cliente'
+    )
+    concepto = models.CharField(max_length=200, verbose_name='Concepto')
+    base = models.DecimalField(
+        max_digits=12, decimal_places=2, default=0,
+        validators=[MinValueValidator(0)], verbose_name='Base (€)'
+    )
+    iva = models.CharField(
+        max_length=2, choices=TIPO_IVA_CHOICES, default='21', verbose_name='IVA (%)'
+    )
+    irpf = models.DecimalField(
+        max_digits=5, decimal_places=2, default=0,
+        validators=[MinValueValidator(0)], verbose_name='IRPF (%)'
+    )
+    periodicidad = models.CharField(
+        max_length=12, choices=PERIODICIDAD_CHOICES, default='MENSUAL',
+        verbose_name='Periodicidad'
+    )
+    proxima_emision = models.DateField(verbose_name='Próxima emisión')
+    ultima_emision = models.DateField(null=True, blank=True, verbose_name='Última emisión')
+    activa = models.BooleanField(default=True, verbose_name='Activa')
+    creado_por = models.ForeignKey(
+        Usuario, on_delete=models.SET_NULL, null=True, blank=True,
+        verbose_name='Creado por'
+    )
+
+    class Meta:
+        verbose_name = 'Factura recurrente'
+        verbose_name_plural = 'Facturas recurrentes'
+        ordering = ['proxima_emision']
+
+    def __str__(self):
+        return f'{self.concepto} → {self.cliente.nombre} ({self.periodicidad})'
+
+    def siguiente_fecha(self, desde=None):
+        """Calcula la siguiente fecha de emisión tras generar una factura."""
+        from datetime import date
+        base = desde or self.proxima_emision
+        if self.periodicidad == 'MENSUAL':
+            mes = base.month + 1
+            anio = base.year + (mes - 1) // 12
+            mes = (mes - 1) % 12 + 1
+            dia = min(base.day, 28)
+            return date(anio, mes, dia)
+        if self.periodicidad == 'TRIMESTRAL':
+            mes = base.month + 3
+            anio = base.year + (mes - 1) // 12
+            mes = (mes - 1) % 12 + 1
+            dia = min(base.day, 28)
+            return date(anio, mes, dia)
+        return date(base.year + 1, base.month, min(base.day, 28))
+
+
+class MovimientoBanco(models.Model):
+    """Movimiento importado de un extracto bancario (CSV) para conciliar."""
+    fecha = models.DateField(verbose_name='Fecha')
+    concepto = models.CharField(max_length=300, verbose_name='Concepto')
+    importe = models.DecimalField(max_digits=12, decimal_places=2, verbose_name='Importe (€)')
+    factura = models.ForeignKey(
+        Factura, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='movimientos_banco', verbose_name='Factura conciliada'
+    )
+    creado_por = models.ForeignKey(
+        Usuario, on_delete=models.SET_NULL, null=True, blank=True,
+        verbose_name='Creado por'
+    )
+    creado_en = models.DateTimeField(auto_now_add=True, verbose_name='Creado en')
+
+    class Meta:
+        verbose_name = 'Movimiento bancario'
+        verbose_name_plural = 'Movimientos bancarios'
+        ordering = ['-fecha']
+
+    def __str__(self):
+        return f'{self.fecha} · {self.concepto[:40]} · {self.importe} €'

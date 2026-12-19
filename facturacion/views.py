@@ -1,11 +1,14 @@
+import csv
 import hashlib
 import io
 from decimal import Decimal
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 import qrcode
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.db.models import Q, Sum
 from django.http import HttpResponse, JsonResponse
@@ -19,7 +22,7 @@ from reportlab.lib.units import mm
 from reportlab.pdfgen import canvas
 from reportlab.lib.utils import ImageReader
 
-from .models import Cliente, Factura, LineaFactura, Gasto
+from .models import Cliente, Factura, LineaFactura, Gasto, FacturaRecurrente, MovimientoBanco
 from .forms import ClienteForm, FacturaForm, LineaFacturaForm, GastoForm
 from django.forms import modelformset_factory
 
@@ -215,10 +218,8 @@ def eliminar_factura(request, pk):
     return render(request, 'facturacion/confirmar_eliminar.html', {'objeto': factura, 'tipo': 'factura'})
 
 
-@login_required
-def factura_pdf(request, pk):
+def _pdf_factura(request, factura):
     """Genera el PDF oficial de la factura con ReportLab (incluye QR)."""
-    factura = get_object_or_404(Factura, pk=pk)
     lineas = factura.lineas.all()
 
     buffer = io.BytesIO()
@@ -276,8 +277,14 @@ def factura_pdf(request, pk):
     c.drawString(130 * mm, y - 5 * mm, 'TOTAL:')
     c.drawRightString(195 * mm, y - 5 * mm, f'{factura.total} €')
 
-    # Código QR
-    qr = qrcode.make(factura.codigo_qr_texto)
+    # Código QR: enlace público de verificación si existe el token
+    if factura.token_verificacion:
+        contenido_qr = request.build_absolute_uri(
+            reverse('facturacion:verificar_factura', args=[factura.token_verificacion])
+        )
+    else:
+        contenido_qr = factura.codigo_qr_texto
+    qr = qrcode.make(contenido_qr)
     qr_buffer = io.BytesIO()
     qr.save(qr_buffer, format='PNG')
     qr_buffer.seek(0)
@@ -293,6 +300,18 @@ def factura_pdf(request, pk):
     response = HttpResponse(buffer, content_type='application/pdf')
     response['Content-Disposition'] = f'attachment; filename="factura_{factura.numero_completo}.pdf"'
     return response
+
+
+@login_required
+def factura_pdf(request, pk):
+    factura = get_object_or_404(Factura, pk=pk)
+    return _pdf_factura(request, factura)
+
+
+def portal_factura_pdf(request, token, pk):
+    """Descarga del PDF desde el portal público del cliente."""
+    factura = get_object_or_404(Factura, pk=pk, cliente__portal_token=token)
+    return _pdf_factura(request, factura)
 
 
 @login_required
@@ -858,3 +877,561 @@ def informe_trimestral(request):
         # Si hay error generando PDF, mostrar HTML de respaldo
         messages.warning(request, f'PDF generado con formato simplificado: {str(e)[:50]}')
         return render(request, 'facturacion/informe_trimestral.html', contexto)
+
+# ============================================================
+# HERRAMIENTAS FISCALES AVANZADAS
+# ============================================================
+
+def _trimestre_de(fecha):
+    return (fecha.month - 1) // 3 + 1
+
+
+def _rango_trimestre(anio, trimestre):
+    mes_inicio = (trimestre - 1) * 3 + 1
+    inicio = date(anio, mes_inicio, 1)
+    if mes_inicio + 3 > 12:
+        fin = date(anio, 12, 31)
+    else:
+        fin = date(anio, mes_inicio + 3, 1) - timedelta(days=1)
+    return inicio, fin
+
+
+@login_required
+def estimador_fiscal(request):
+    """Estimador en vivo de IVA, IRPF (modelo 130) y cuota del trimestre."""
+    hoy = timezone.now().date()
+    anio = int(request.GET.get('anio', hoy.year))
+    trimestre = int(request.GET.get('trimestre', _trimestre_de(hoy)))
+    inicio, fin = _rango_trimestre(anio, trimestre)
+    user = request.user
+
+    facturas = Factura.objects.filter(
+        creado_por=user, fecha_expedicion__range=(inicio, fin)
+    ).exclude(estado='BORRADOR')
+    gastos = Gasto.objects.filter(creado_por=user, fecha__range=(inicio, fin))
+
+    iva_repercutido = facturas.aggregate(s=Sum('iva_total'))['s'] or Decimal('0')
+    irpf_retenido = facturas.aggregate(s=Sum('irpf_total'))['s'] or Decimal('0')
+    base_facturas = facturas.aggregate(s=Sum('base_imponible'))['s'] or Decimal('0')
+    iva_soportado = gastos.aggregate(s=Sum('iva_deducible'))['s'] or Decimal('0')
+    base_gastos = gastos.aggregate(s=Sum('base_imponible'))['s'] or Decimal('0')
+
+    iva_a_pagar = iva_repercutido - iva_soportado
+    base_neta = base_facturas - base_gastos
+    # Modelo 130: 20% del beneficio menos las retenciones practicadas
+    pago_fraccionado = (base_neta * Decimal('0.20')) - irpf_retenido
+
+    # Cuota de autónomo del mes (se recuerda en la sesión)
+    if 'cuota' in request.GET:
+        request.session['cuota_autonomo'] = request.GET['cuota']
+    cuota_autonomo = Decimal(request.session.get('cuota_autonomo', '0') or '0')
+
+    total_pagar = iva_a_pagar + max(pago_fraccionado, Decimal('0')) + cuota_autonomo
+
+    return render(request, 'facturacion/estimador_fiscal.html', {
+        'anio': anio,
+        'trimestre': trimestre,
+        'inicio': inicio,
+        'fin': fin,
+        'iva_repercutido': iva_repercutido,
+        'iva_soportado': iva_soportado,
+        'iva_a_pagar': iva_a_pagar,
+        'irpf_retenido': irpf_retenido,
+        'base_facturas': base_facturas,
+        'base_gastos': base_gastos,
+        'base_neta': base_neta,
+        'pago_fraccionado': pago_fraccionado,
+        'cuota_autonomo': cuota_autonomo,
+        'total_pagar': total_pagar,
+        'num_facturas': facturas.count(),
+        'num_gastos': gastos.count(),
+    })
+
+
+@login_required
+def cashflow(request):
+    """Previsión de tesorería a 90 días: cobros previstos, gastos y alquileres."""
+    from alquileres.models import Contrato
+
+    hoy = timezone.now().date()
+    horizonte = int(request.GET.get('dias', 90))
+    fin = hoy + timedelta(days=horizonte)
+    user = request.user
+
+    eventos = []  # (fecha, concepto, importe con signo)
+
+    # Cobros previstos: facturas pendientes (emitidas) a 30 días de su emisión
+    pendientes = Factura.objects.filter(
+        creado_por=user, estado='EMITIDA'
+    ).select_related('cliente')
+    for f in pendientes:
+        vencimiento = f.fecha_expedicion + timedelta(days=30)
+        if vencimiento < hoy:
+            vencimiento = hoy  # vencidas: se esperan ya
+        if vencimiento <= fin:
+            eventos.append((vencimiento, f'Cobro factura {f.numero_completo} ({f.cliente.nombre})', f.total))
+
+    # Gastos recurrentes: media mensual de los últimos 3 meses, al día 1
+    hace_3_meses = hoy - timedelta(days=90)
+    media_gastos = Gasto.objects.filter(
+        creado_por=user, fecha__gte=hace_3_meses, fecha__lte=hoy
+    ).aggregate(s=Sum('base_imponible'))['s'] or Decimal('0')
+    media_gastos = media_gastos / 3
+
+    # Alquileres: contratos activos del titular
+    contratos = Contrato.objects.filter(titular=user, estado='ACTIVO')
+    renta_mensual = sum((c.precio_contrato for c in contratos), Decimal('0'))
+
+    # Repartir gastos y alquileres el día 1 de cada mes del horizonte
+    cursor = hoy.replace(day=1)
+    if cursor < hoy:
+        mes = cursor.month + 1
+        anio = cursor.year + (mes - 1) // 12
+        cursor = date(anio, (mes - 1) % 12 + 1, 1)
+    while cursor <= fin:
+        if media_gastos:
+            eventos.append((cursor, 'Gastos estimados del mes', -media_gastos))
+        if renta_mensual:
+            eventos.append((cursor, 'Renta de alquileres', renta_mensual))
+        mes = cursor.month + 1
+        anio = cursor.year + (mes - 1) // 12
+        cursor = date(anio, (mes - 1) % 12 + 1, 1)
+
+    eventos.sort(key=lambda e: e[0])
+
+    # Serie diaria del saldo acumulado
+    saldo = Decimal('0')
+    serie = []
+    diario = {}
+    for fecha_e, _, importe in eventos:
+        diario[fecha_e] = diario.get(fecha_e, Decimal('0')) + importe
+    for i in range(horizonte + 1):
+        dia = hoy + timedelta(days=i)
+        saldo += diario.get(dia, Decimal('0'))
+        serie.append({'dia': dia, 'saldo': saldo})
+
+    # Puntos SVG normalizados (viewBox 0 0 900 240)
+    valores = [float(p['saldo']) for p in serie]
+    minimo = min(valores) if valores else 0
+    maximo = max(valores) if valores else 0
+    rango = (maximo - minimo) or 1
+    ancho = 900
+    alto = 240
+    margen = 10
+    puntos = []
+    for i, valor in enumerate(valores):
+        x = margen + (i / max(horizonte, 1)) * (ancho - 2 * margen)
+        y = alto - margen - ((valor - minimo) / rango) * (alto - 2 * margen)
+        puntos.append(f'{x:.1f},{y:.1f}')
+    puntos_svg = ' '.join(puntos)
+    area_svg = f'{margen},{alto - margen} ' + puntos_svg + f' {ancho - margen},{alto - margen}'
+
+    cobros = sum((e[2] for e in eventos if e[2] > 0), Decimal('0'))
+    pagos = sum((-e[2] for e in eventos if e[2] < 0), Decimal('0'))
+
+    return render(request, 'facturacion/cashflow.html', {
+        'hoy': hoy,
+        'fin': fin,
+        'horizonte': horizonte,
+        'eventos': eventos[:60],
+        'serie': serie,
+        'puntos_svg': puntos_svg,
+        'area_svg': area_svg,
+        'saldo_final': serie[-1]['saldo'] if serie else Decimal('0'),
+        'saldo_minimo': min(valores) if valores else 0,
+        'cobros_previstos': cobros,
+        'pagos_previstos': pagos,
+        'minimo_y': minimo,
+        'maximo_y': maximo,
+    })
+
+
+# ---------- Portal público del cliente ----------
+
+def portal_cliente(request, token):
+    """Página pública (sin login) donde el cliente ve sus facturas."""
+    cliente = get_object_or_404(Cliente, portal_token=token)
+    facturas = cliente.facturas.exclude(estado='BORRADOR').order_by('-fecha_expedicion')
+    total = facturas.aggregate(s=Sum('total'))['s'] or Decimal('0')
+    pendiente = facturas.filter(estado='EMITIDA').aggregate(s=Sum('total'))['s'] or Decimal('0')
+    return render(request, 'facturacion/portal_cliente.html', {
+        'cliente': cliente,
+        'facturas': facturas,
+        'total_facturado': total,
+        'total_pendiente': pendiente,
+    })
+
+
+# ---------- Verificación pública de factura (QR) ----------
+
+def verificar_factura(request, token):
+    """Página pública que muestra los datos de una factura a partir de su token."""
+    factura = get_object_or_404(Factura, token_verificacion=token)
+    return render(request, 'facturacion/verificar_factura.html', {'factura': factura})
+
+
+# ---------- Recordatorios de cobro ----------
+
+@login_required
+def enviar_recordatorio(request, pk):
+    """Envía por email un recordatorio de cobro al cliente de una factura."""
+    factura = get_object_or_404(Factura, pk=pk)
+    if request.method != 'POST':
+        return redirect('facturacion:detalle_factura', pk=pk)
+
+    if not factura.cliente.email:
+        messages.error(request, f'El cliente {factura.cliente.nombre} no tiene email configurado.')
+        return redirect('facturacion:detalle_factura', pk=pk)
+
+    datos = factura.generar_contenido_email_cobro()
+    try:
+        send_mail(
+            datos['asunto'],
+            datos['contenido'],
+            settings.DEFAULT_FROM_EMAIL,
+            [factura.cliente.email],
+            fail_silently=False,
+        )
+        factura.ultimo_recordatorio = timezone.now()
+        factura.save(update_fields=['ultimo_recordatorio'])
+        messages.success(request, f'Recordatorio enviado a {factura.cliente.email}.')
+    except Exception as error:
+        messages.error(request, f'No se pudo enviar el recordatorio: {str(error)[:80]}')
+    return redirect('facturacion:detalle_factura', pk=pk)
+
+
+# ---------- Conciliación bancaria ----------
+
+def _a_decimal(valor):
+    """Convierte '1.234,56 €' o '1234.56' a Decimal."""
+    texto = (valor or '').strip().replace('€', '').replace(' ', '')
+    if not texto:
+        return None
+    if ',' in texto and '.' in texto:
+        if texto.rfind(',') > texto.rfind('.'):
+            texto = texto.replace('.', '').replace(',', '.')
+        else:
+            texto = texto.replace(',', '')
+    elif ',' in texto:
+        texto = texto.replace(',', '.')
+    try:
+        return Decimal(texto)
+    except Exception:
+        return None
+
+
+def _parsear_fecha(valor):
+    valor = (valor or '').strip()
+    for formato in ('%d/%m/%Y', '%Y-%m-%d', '%d-%m-%Y', '%d/%m/%y'):
+        try:
+            return datetime.strptime(valor, formato).date()
+        except ValueError:
+            continue
+    return None
+
+
+@login_required
+def conciliacion(request):
+    """Sube un extracto CSV del banco y casa los ingresos con facturas."""
+    from .forms import ExtractoBancoForm
+
+    form = ExtractoBancoForm(request.POST or None, request.FILES or None)
+    if request.method == 'POST' and form.is_valid():
+        archivo = form.cleaned_data['archivo']
+        contenido = archivo.read()
+        texto = None
+        for codificacion in ('utf-8-sig', 'latin-1'):
+            try:
+                texto = contenido.decode(codificacion)
+                break
+            except UnicodeDecodeError:
+                continue
+        if texto is None:
+            messages.error(request, 'No se pudo leer el archivo.')
+        else:
+            muestra = texto[:2000]
+            delimitador = ';' if muestra.count(';') > muestra.count(',') else ','
+            filas = list(csv.reader(io.StringIO(texto), delimiter=delimitador))
+            importados = 0
+            for fila in filas:
+                if len(fila) < 2:
+                    continue
+                fecha_fila = None
+                importe_fila = None
+                concepto_fila = ''
+                for celda in fila:
+                    if fecha_fila is None:
+                        fecha_fila = _parsear_fecha(celda)
+                    if importe_fila is None:
+                        posible = _a_decimal(celda)
+                        if posible is not None:
+                            importe_fila = posible
+                            continue
+                    if fecha_fila is None or _a_decimal(celda) is not None:
+                        continue
+                    if len(celda.strip()) > len(concepto_fila):
+                        concepto_fila = celda.strip()
+                if fecha_fila and importe_fila is not None and concepto_fila:
+                    MovimientoBanco.objects.create(
+                        fecha=fecha_fila,
+                        concepto=concepto_fila[:300],
+                        importe=importe_fila,
+                        creado_por=request.user,
+                    )
+                    importados += 1
+            messages.success(request, f'Movimientos importados: {importados}.')
+
+    # Auto-conciliar: movimientos con importe positivo que casan con una factura
+    sin_casar = MovimientoBanco.objects.filter(
+        factura__isnull=True, importe__gt=0, creado_por=request.user
+    )
+    conciliados = 0
+    for movimiento in sin_casar:
+        candidata = Factura.objects.filter(
+            creado_por=request.user, total=movimiento.importe
+        ).exclude(estado='BORRADOR').first()
+        if candidata:
+            movimiento.factura = candidata
+            movimiento.save(update_fields=['factura'])
+            conciliados += 1
+
+    movimientos = MovimientoBanco.objects.filter(creado_por=request.user).select_related('factura')
+    return render(request, 'facturacion/conciliacion.html', {
+        'form': form,
+        'movimientos': movimientos[:100],
+        'conciliados': conciliados,
+        'total_movimientos': movimientos.count(),
+    })
+
+
+@login_required
+def limpiar_movimientos(request):
+    """Borra todos los movimientos bancarios importados del usuario."""
+    if request.method == 'POST':
+        borrados = MovimientoBanco.objects.filter(creado_por=request.user).delete()[0]
+        messages.success(request, f'Movimientos eliminados: {borrados}.')
+    return redirect('facturacion:conciliacion')
+
+
+# ---------- Facturación recurrente ----------
+
+def generar_facturas_recurrentes(usuario=None, hoy=None):
+    """Genera las facturas de todas las plantillas recurrentes vencidas."""
+    hoy = hoy or timezone.now().date()
+    plantillas = FacturaRecurrente.objects.filter(activa=True, proxima_emision__lte=hoy)
+    if usuario:
+        plantillas = plantillas.filter(creado_por=usuario)
+    generadas = []
+    for plantilla in plantillas:
+        factura = Factura(
+            serie='REC',
+            fecha_expedicion=hoy,
+            fecha_operacion=hoy,
+            cliente=plantilla.cliente,
+            estado='EMITIDA',
+            creado_por=plantilla.creado_por,
+        )
+        factura.save()
+        linea = LineaFactura(
+            factura=factura,
+            descripcion=plantilla.concepto,
+            cantidad=1,
+            precio_unitario=plantilla.base,
+            iva=plantilla.iva,
+            irpf=plantilla.irpf,
+        )
+        linea.save()
+        factura.base_imponible = linea.subtotal
+        factura.iva_total = linea.iva_calculado
+        factura.irpf_total = linea.irpf_calculado
+        factura.total = linea.total_linea
+        factura.hash_encadenado = ''  # recalcular con el total definitivo
+        factura.save()
+
+        plantilla.ultima_emision = plantilla.proxima_emision
+        plantilla.proxima_emision = plantilla.siguiente_fecha()
+        plantilla.save()
+        generadas.append(factura)
+    return generadas
+
+
+@login_required
+def lista_recurrentes(request):
+    """Listado de plantillas de facturación recurrente."""
+    recurrentes = FacturaRecurrente.objects.filter(creado_por=request.user)
+    return render(request, 'facturacion/lista_recurrentes.html', {'recurrentes': recurrentes})
+
+
+@login_required
+def crear_recurrente(request):
+    """Alta de una plantilla de facturación recurrente."""
+    from .forms import FacturaRecurrenteForm
+
+    if request.method == 'POST':
+        form = FacturaRecurrenteForm(request.POST)
+        if form.is_valid():
+            plantilla = form.save(commit=False)
+            plantilla.creado_por = request.user
+            plantilla.save()
+            messages.success(request, 'Plantilla recurrente creada.')
+            return redirect('facturacion:lista_recurrentes')
+    else:
+        form = FacturaRecurrenteForm()
+    return render(request, 'facturacion/form_recurrente.html', {'form': form, 'accion': 'Crear'})
+
+
+@login_required
+def toggle_recurrente(request, pk):
+    """Activa o desactiva una plantilla recurrente."""
+    plantilla = get_object_or_404(FacturaRecurrente, pk=pk, creado_por=request.user)
+    plantilla.activa = not plantilla.activa
+    plantilla.save(update_fields=['activa'])
+    messages.success(request, f'Plantilla {"activada" if plantilla.activa else "desactivada"}.')
+    return redirect('facturacion:lista_recurrentes')
+
+
+@login_required
+def generar_recurrentes_ahora(request):
+    """Genera ahora las facturas recurrentes pendientes del usuario."""
+    if request.method == 'POST':
+        generadas = generar_facturas_recurrentes(usuario=request.user)
+        messages.success(request, f'Facturas generadas: {len(generadas)}.')
+        return redirect('facturacion:lista_facturas')
+    return redirect('facturacion:lista_recurrentes')
+
+
+# ---------- Libro registro de IVA ----------
+
+def _datos_libro_iva(usuario, anio, trimestre):
+    inicio, fin = _rango_trimestre(anio, trimestre)
+    emitidas = Factura.objects.filter(
+        creado_por=usuario, fecha_expedicion__range=(inicio, fin)
+    ).exclude(estado='BORRADOR').select_related('cliente').order_by('fecha_expedicion', 'numero')
+    recibidas = Gasto.objects.filter(
+        creado_por=usuario, fecha__range=(inicio, fin)
+    ).order_by('fecha')
+    totales = {
+        'base_emitidas': emitidas.aggregate(s=Sum('base_imponible'))['s'] or Decimal('0'),
+        'iva_emitidas': emitidas.aggregate(s=Sum('iva_total'))['s'] or Decimal('0'),
+        'base_recibidas': recibidas.aggregate(s=Sum('base_imponible'))['s'] or Decimal('0'),
+        'iva_recibidas': recibidas.aggregate(s=Sum('iva_deducible'))['s'] or Decimal('0'),
+    }
+    totales['iva_neto'] = totales['iva_emitidas'] - totales['iva_recibidas']
+    return inicio, fin, emitidas, recibidas, totales
+
+
+@login_required
+def libro_iva(request):
+    """Libro registro de IVA repercutido y soportado del trimestre."""
+    hoy = timezone.now().date()
+    anio = int(request.GET.get('anio', hoy.year))
+    trimestre = int(request.GET.get('trimestre', _trimestre_de(hoy)))
+    inicio, fin, emitidas, recibidas, totales = _datos_libro_iva(request.user, anio, trimestre)
+    return render(request, 'facturacion/libro_iva.html', {
+        'anio': anio,
+        'trimestre': trimestre,
+        'inicio': inicio,
+        'fin': fin,
+        'emitidas': emitidas,
+        'recibidas': recibidas,
+        'totales': totales,
+    })
+
+
+@login_required
+def libro_iva_csv(request):
+    """Exporta el libro de IVA del trimestre a CSV (listo para el gestor)."""
+    hoy = timezone.now().date()
+    anio = int(request.GET.get('anio', hoy.year))
+    trimestre = int(request.GET.get('trimestre', _trimestre_de(hoy)))
+    _, _, emitidas, recibidas, totales = _datos_libro_iva(request.user, anio, trimestre)
+
+    response = HttpResponse(content_type='text/csv; charset=utf-8')
+    response['Content-Disposition'] = f'attachment; filename="libro_iva_{anio}_T{trimestre}.csv"'
+    response.write('\ufeff')  # BOM para que Excel abra bien los acentos
+    writer = csv.writer(response, delimiter=';')
+
+    writer.writerow([f'LIBRO REGISTRO DE IVA - {anio} T{trimestre}'])
+    writer.writerow([])
+    writer.writerow(['IVA REPERCUTIDO (facturas emitidas)'])
+    writer.writerow(['Fecha', 'Factura', 'Cliente', 'NIF', 'Base', 'IVA', 'Total'])
+    for factura in emitidas:
+        writer.writerow([
+            factura.fecha_expedicion.strftime('%d/%m/%Y'),
+            factura.numero_completo,
+            factura.cliente.nombre,
+            factura.cliente.nif_cif,
+            f'{factura.base_imponible:.2f}'.replace('.', ','),
+            f'{factura.iva_total:.2f}'.replace('.', ','),
+            f'{factura.total:.2f}'.replace('.', ','),
+        ])
+    writer.writerow(['', '', '', 'TOTAL', f'{totales["base_emitidas"]:.2f}'.replace('.', ','), f'{totales["iva_emitidas"]:.2f}'.replace('.', ','), ''])
+    writer.writerow([])
+    writer.writerow(['IVA SOPORTADO (gastos deducibles)'])
+    writer.writerow(['Fecha', 'Proveedor', 'Categoría', 'Base', 'IVA deducible'])
+    for gasto in recibidas:
+        writer.writerow([
+            gasto.fecha.strftime('%d/%m/%Y'),
+            gasto.proveedor,
+            gasto.categoria,
+            f'{gasto.base_imponible:.2f}'.replace('.', ','),
+            f'{gasto.iva_deducible:.2f}'.replace('.', ','),
+        ])
+    writer.writerow(['', '', 'TOTAL', f'{totales["base_recibidas"]:.2f}'.replace('.', ','), f'{totales["iva_recibidas"]:.2f}'.replace('.', ',')])
+    writer.writerow([])
+    writer.writerow(['IVA NETO A INGRESAR', f'{totales["iva_neto"]:.2f}'.replace('.', ',')])
+    return response
+
+
+# ---------- Calendario fiscal ----------
+
+@login_required
+def calendario_fiscal(request):
+    """Calendario de obligaciones fiscales con días restantes."""
+    hoy = timezone.now().date()
+    eventos = []
+    for anio in (hoy.year, hoy.year + 1):
+        for trimestre in range(1, 5):
+            mes_limite = trimestre * 3 + 1
+            if mes_limite > 12:
+                fecha_limite = date(anio + 1, 1, 20)
+            else:
+                fecha_limite = date(anio, mes_limite, 20)
+            eventos.append({
+                'fecha': fecha_limite,
+                'titulo': f'IVA e IRPF del T{trimestre} de {anio}',
+                'modelo': '303 / 130',
+            })
+            eventos.append({
+                'fecha': fecha_limite,
+                'titulo': f'Retenciones del T{trimestre} de {anio}',
+                'modelo': '111 / 115',
+            })
+        eventos.append({
+            'fecha': date(anio, 1, 30),
+            'titulo': f'Resumen anual de retenciones ({anio - 1})',
+            'modelo': '190',
+        })
+        eventos.append({
+            'fecha': date(anio, 1, 30),
+            'titulo': f'Resumen anual de IVA ({anio - 1})',
+            'modelo': '390',
+        })
+
+    eventos = [e for e in eventos if e['fecha'] >= hoy]
+    eventos.sort(key=lambda e: e['fecha'])
+    for evento in eventos:
+        evento['dias'] = (evento['fecha'] - hoy).days
+        if evento['dias'] <= 10:
+            evento['urgencia'] = 'danger'
+        elif evento['dias'] <= 30:
+            evento['urgencia'] = 'warning'
+        else:
+            evento['urgencia'] = 'success'
+
+    proximos = eventos[:4]
+    return render(request, 'facturacion/calendario_fiscal.html', {
+        'hoy': hoy,
+        'eventos': eventos[:16],
+        'proximos': proximos,
+    })

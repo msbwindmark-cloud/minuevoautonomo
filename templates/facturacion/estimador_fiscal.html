@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}Estimador fiscal{% endblock %}
+{% block page_title %}Estimador fiscal en vivo{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h5 class="mb-0">¿Cuánto vas a pagar este trimestre?</h5>
+    <form method="get" class="d-flex gap-2 align-items-center">
+        <label class="small text-muted mb-0">Cuota autónomo (€/mes)</label>
+        <input type="number" name="cuota" value="{{ cuota_autonomo }}" step="0.01" min="0" class="form-control form-control-sm" style="width: 110px;">
+        <select name="anio" class="form-select form-select-sm" style="width: auto;">
+            {% for a in "123" %}{% endfor %}
+            <option value="{{ anio }}" selected>{{ anio }}</option>
+        </select>
+        <select name="trimestre" class="form-select form-select-sm" style="width: auto;">
+            {% for t in "1234" %}{% endfor %}
+            <option value="1" {% if trimestre == 1 %}selected{% endif %}>T1</option>
+            <option value="2" {% if trimestre == 2 %}selected{% endif %}>T2</option>
+            <option value="3" {% if trimestre == 3 %}selected{% endif %}>T3</option>
+            <option value="4" {% if trimestre == 4 %}selected{% endif %}>T4</option>
+        </select>
+        <button type="submit" class="btn btn-sm btn-primary">Recalcular</button>
+    </form>
+</div>
+
+<p class="text-muted small mb-4">
+    Periodo calculado: <strong>{{ inicio|date:"d/m/Y" }}</strong> a <strong>{{ fin|date:"d/m/Y" }}</strong>
+    · {{ num_facturas }} facturas · {{ num_gastos }} gastos
+</p>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small text-uppercase">IVA a pagar (modelo 303)</div>
+                <div class="fs-2 fw-bold {% if iva_a_pagar > 0 %}text-danger{% else %}text-success{% endif %}">{{ iva_a_pagar|floatformat:2 }} €</div>
+                <div class="small text-muted mt-2">
+                    Repercutido: {{ iva_repercutido|floatformat:2 }} €<br>
+                    Soportado (deducible): −{{ iva_soportado|floatformat:2 }} €
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small text-uppercase">Pago a cuenta IRPF (modelo 130)</div>
+                <div class="fs-2 fw-bold {% if pago_fraccionado > 0 %}text-danger{% else %}text-success{% endif %}">{{ pago_fraccionado|floatformat:2 }} €</div>
+                <div class="small text-muted mt-2">
+                    20% de {{ base_neta|floatformat:2 }} € de beneficio<br>
+                    Retenciones restadas: {{ irpf_retenido|floatformat:2 }} €
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100 border-primary">
+            <div class="card-body">
+                <div class="text-muted small text-uppercase">Total estimado del trimestre</div>
+                <div class="fs-2 fw-bold text-primary">{{ total_pagar|floatformat:2 }} €</div>
+                <div class="small text-muted mt-2">
+                    IVA + IRPF + {{ cuota_autonomo|floatformat:2 }} € de cuota
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-light fw-semibold">Ingresos del trimestre</div>
+            <div class="card-body">
+                <p class="mb-1">Base imponible facturada: <strong>{{ base_facturas|floatformat:2 }} €</strong></p>
+                <p class="mb-0">IVA repercutido: <strong>{{ iva_repercutido|floatformat:2 }} €</strong></p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-light fw-semibold">Gastos deducibles del trimestre</div>
+            <div class="card-body">
+                <p class="mb-1">Base imponible: <strong>{{ base_gastos|floatformat:2 }} €</strong></p>
+                <p class="mb-0">IVA deducible: <strong>{{ iva_soportado|floatformat:2 }} €</strong></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="alert alert-info mt-4 mb-0">
+    <i class="bi bi-info-circle me-1"></i>
+    Estimación orientativa. La cuota de autónomo se guarda en tu sesión; los impuestos exactos dependen de tu situación fiscal.
+</div>
+{% endblock %}

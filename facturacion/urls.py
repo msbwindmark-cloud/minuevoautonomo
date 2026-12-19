@@ -29,4 +29,29 @@ urlpatterns = [
     path('gastos/<int:pk>/eliminar/', views.eliminar_gasto, name='eliminar_gasto'),
     path('gastos/ocr/', views.escanear_ticket, name='escanear_ticket'),
     path('informe-trimestral/', views.informe_trimestral, name='informe_trimestral'),
+
+    # Herramientas fiscales avanzadas
+    path('estimador-fiscal/', views.estimador_fiscal, name='estimador_fiscal'),
+    path('cashflow/', views.cashflow, name='cashflow'),
+    path('libro-iva/', views.libro_iva, name='libro_iva'),
+    path('libro-iva/csv/', views.libro_iva_csv, name='libro_iva_csv'),
+    path('calendario-fiscal/', views.calendario_fiscal, name='calendario_fiscal'),
+
+    # Conciliación bancaria
+    path('conciliacion/', views.conciliacion, name='conciliacion'),
+    path('conciliacion/limpiar/', views.limpiar_movimientos, name='limpiar_movimientos'),
+
+    # Facturación recurrente
+    path('recurrentes/', views.lista_recurrentes, name='lista_recurrentes'),
+    path('recurrentes/crear/', views.crear_recurrente, name='crear_recurrente'),
+    path('recurrentes/<int:pk>/toggle/', views.toggle_recurrente, name='toggle_recurrente'),
+    path('recurrentes/generar/', views.generar_recurrentes_ahora, name='generar_recurrentes_ahora'),
+
+    # Recordatorio de cobro
+    path('facturas/<int:pk>/recordatorio/', views.enviar_recordatorio, name='enviar_recordatorio'),
+
+    # Portal público del cliente y verificación de facturas (sin login)
+    path('portal/<str:token>/', views.portal_cliente, name='portal_cliente'),
+    path('portal/<str:token>/factura/<int:pk>/pdf/', views.portal_factura_pdf, name='portal_factura_pdf'),
+    path('verificar/<str:token>/', views.verificar_factura, name='verificar_factura'),
 ]

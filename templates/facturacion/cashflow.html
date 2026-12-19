@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}Cashflow{% endblock %}
+{% block page_title %}Cashflow predictivo (90 días){% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small text-uppercase">Cobros previstos</div>
+                <div class="fs-3 fw-bold text-success">+{{ cobros_previstos|floatformat:2 }} €</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small text-uppercase">Pagos previstos</div>
+                <div class="fs-3 fw-bold text-danger">−{{ pagos_previstos|floatformat:2 }} €</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100 border-primary">
+            <div class="card-body">
+                <div class="text-muted small text-uppercase">Saldo a 90 días</div>
+                <div class="fs-3 fw-bold {% if saldo_final >= 0 %}text-primary{% else %}text-danger{% endif %}">{{ saldo_final|floatformat:2 }} €</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-light fw-semibold">Evolución de tesorería</div>
+    <div class="card-body">
+        <svg viewBox="0 0 900 240" preserveAspectRatio="none" style="width:100%; height:240px; background:#fafafa; border-radius:.5rem;">
+            <polygon points="{{ area_svg }}" fill="rgba(13, 110, 253, .15)"></polygon>
+            <polyline points="{{ puntos_svg }}" fill="none" stroke="#0d6efd" stroke-width="2.5"></polyline>
+        </svg>
+        <div class="d-flex justify-content-between small text-muted mt-2">
+            <span>{{ hoy|date:"d/m/Y" }}</span>
+            <span>Mín: {{ minimo_y|floatformat:2 }} € · Máx: {{ maximo_y|floatformat:2 }} €</span>
+            <span>{{ fin|date:"d/m/Y" }}</span>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-light fw-semibold">Próximos movimientos previstos</div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Fecha</th>
+                    <th>Concepto</th>
+                    <th class="text-end">Importe</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fecha_e, concepto, importe in eventos %}
+                <tr>
+                    <td>{{ fecha_e|date:"d/m/Y" }}</td>
+                    <td>{{ concepto }}</td>
+                    <td class="text-end {% if importe >= 0 %}text-success{% else %}text-danger{% endif %}">{{ importe|floatformat:2 }} €</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="3" class="text-center text-muted py-4">Sin movimientos previstos. Crea facturas o contratos para ver la previsión.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

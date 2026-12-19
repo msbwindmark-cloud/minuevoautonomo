@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+
+{% block title %}Calendario fiscal{% endblock %}
+{% block page_title %}Calendario fiscal{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    {% for evento in proximos %}
+    <div class="col-md-6 col-xl-3">
+        <div class="card shadow-sm h-100 border-{{ evento.urgencia }}">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="badge bg-{{ evento.urgencia }}">{{ evento.modelo }}</span>
+                    <span class="small text-muted">{{ evento.fecha|date:"d/m/Y" }}</span>
+                </div>
+                <div class="fw-semibold small">{{ evento.titulo }}</div>
+                <div class="mt-2">
+                    {% if evento.dias == 0 %}
+                    <span class="text-danger fw-bold">¡Hoy!</span>
+                    {% elif evento.dias <= 10 %}
+                    <span class="text-danger fw-bold">Quedan {{ evento.dias }} días</span>
+                    {% else %}
+                    <span class="text-muted small">Quedan {{ evento.dias }} días</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-light fw-semibold">Próximas obligaciones</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Fecha límite</th>
+                    <th>Modelo</th>
+                    <th>Obligación</th>
+                    <th class="text-end">Días</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for evento in eventos %}
+                <tr>
+                    <td>{{ evento.fecha|date:"d/m/Y" }}</td>
+                    <td><span class="badge bg-{{ evento.urgencia }}">{{ evento.modelo }}</span></td>
+                    <td>{{ evento.titulo }}</td>
+                    <td class="text-end {% if evento.dias <= 10 %}text-danger fw-bold{% endif %}">{{ evento.dias }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="text-center text-muted py-4">Sin obligaciones próximas.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="alert alert-info mt-4 mb-0">
+    <i class="bi bi-info-circle me-1"></i>
+    Fechas orientativas (modelos trimestrales el día 20). Confirma siempre en la sede de la AEAT.
+</div>
+{% endblock %}
