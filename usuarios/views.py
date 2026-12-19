@@ -444,3 +444,107 @@ def auditoria(request):
         'accion': accion,
         'q': texto,
     })
+
+
+# ============================================================
+# SOLICITUDES DE ALTA
+# ============================================================
+
+def solicitar_alta(request):
+    """Formulario público para pedir una cuenta. Avisa por email a los superusuarios."""
+    from django.conf import settings
+    from django.core.mail import EmailMessage
+
+    from .forms import SolicitudAltaForm
+    from .models import SolicitudAlta
+
+    if request.user.is_authenticated:
+        return redirect('usuarios:dashboard')
+
+    if request.method == 'POST':
+        form = SolicitudAltaForm(request.POST)
+        if form.is_valid():
+            solicitud = form.save()
+            destinatarios = list(
+                Usuario.objects.filter(is_superuser=True)
+                .exclude(email='')
+                .values_list('email', flat=True)
+            )
+            if destinatarios:
+                try:
+                    EmailMessage(
+                        subject=f'Nueva solicitud de alta: {solicitud.nombre} {solicitud.apellidos}',
+                        body=(
+                            'Ha llegado una nueva solicitud de alta.\n\n'
+                            f'Nombre: {solicitud.nombre} {solicitud.apellidos}\n'
+                            f'Email: {solicitud.email}\n'
+                            f'Teléfono: {solicitud.telefono or "-"}\n'
+                            f'Mensaje: {solicitud.mensaje or "-"}\n\n'
+                            f'Revísala en: {request.build_absolute_uri(reverse("usuarios:solicitudes_alta"))}'
+                        ),
+                        from_email=settings.DEFAULT_FROM_EMAIL,
+                        to=destinatarios,
+                    ).send(fail_silently=True)
+                except Exception:
+                    pass
+            messages.success(request, 'Solicitud enviada. Te avisaremos por email cuando se revise.')
+            return redirect('usuarios:login')
+    else:
+        form = SolicitudAltaForm()
+    return render(request, 'usuarios/solicitar_alta.html', {'form': form})
+
+
+@login_required
+def solicitudes_alta(request):
+    """Revisión de solicitudes de alta (solo superusuario)."""
+    from django.conf import settings
+
+    from .models import SolicitudAlta
+
+    if not request.user.es_superusuario:
+        messages.error(request, 'Solo un superusuario puede revisar las solicitudes.')
+        return redirect('usuarios:dashboard')
+
+    if request.method == 'POST':
+        solicitud = get_object_or_404(SolicitudAlta, pk=request.POST.get('pk'))
+        accion = request.POST.get('accion')
+
+        if accion == 'aprobar' and solicitud.estado == 'PENDIENTE':
+            base = solicitud.email.split('@')[0]
+            username = base
+            contador = 1
+            while Usuario.objects.filter(username=username).exists():
+                contador += 1
+                username = f'{base}{contador}'
+            usuario = Usuario(
+                username=username,
+                email=solicitud.email,
+                first_name=solicitud.nombre,
+                last_name=solicitud.apellidos,
+            )
+            usuario.set_unusable_password()  # fijará contraseña por el flujo de reset
+            usuario.save()
+            from django.contrib.auth.forms import PasswordResetForm
+            try:
+                PasswordResetForm({'email': usuario.email}).save(
+                    email_template_name='usuarios/password_reset_email.html',
+                    subject_template_name='usuarios/password_reset_subject.txt',
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                )
+                messages.success(request, f'Usuario {username} creado. Se le ha enviado un enlace para poner contraseña.')
+            except Exception as error:
+                messages.warning(request, f'Usuario {username} creado, pero no se pudo enviar el enlace: {str(error)[:80]}')
+            solicitud.estado = 'APROBADA'
+        elif accion == 'rechazar' and solicitud.estado == 'PENDIENTE':
+            solicitud.estado = 'RECHAZADA'
+            messages.success(request, f'Solicitud de {solicitud.email} rechazada.')
+
+        solicitud.revisado_en = timezone.now()
+        solicitud.revisado_por = request.user
+        solicitud.save()
+        return redirect('usuarios:solicitudes_alta')
+
+    return render(request, 'usuarios/solicitudes_alta.html', {
+        'pendientes': SolicitudAlta.objects.filter(estado='PENDIENTE'),
+        'revisadas': SolicitudAlta.objects.exclude(estado='PENDIENTE')[:20],
+    })

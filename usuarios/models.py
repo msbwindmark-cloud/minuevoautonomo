@@ -197,3 +197,36 @@ class DestinatarioCopia(models.Model):
 
     def __str__(self):
         return self.email
+
+
+class SolicitudAlta(models.Model):
+    """Petición pública de alta de usuario, revisada por un superusuario."""
+    ESTADO_CHOICES = [
+        ('PENDIENTE', 'Pendiente'),
+        ('APROBADA', 'Aprobada'),
+        ('RECHAZADA', 'Rechazada'),
+    ]
+
+    nombre = models.CharField(max_length=100, verbose_name='Nombre')
+    apellidos = models.CharField(max_length=150, blank=True, verbose_name='Apellidos')
+    email = models.EmailField(unique=True, verbose_name='Email')
+    telefono = models.CharField(max_length=20, blank=True, verbose_name='Teléfono')
+    mensaje = models.TextField(blank=True, verbose_name='Motivo / mensaje')
+    estado = models.CharField(
+        max_length=10, choices=ESTADO_CHOICES, default='PENDIENTE',
+        verbose_name='Estado'
+    )
+    creado_en = models.DateTimeField(auto_now_add=True, verbose_name='Creado en')
+    revisado_en = models.DateTimeField(null=True, blank=True, verbose_name='Revisado en')
+    revisado_por = models.ForeignKey(
+        Usuario, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='solicitudes_revisadas', verbose_name='Revisado por'
+    )
+
+    class Meta:
+        verbose_name = 'Solicitud de alta'
+        verbose_name_plural = 'Solicitudes de alta'
+        ordering = ['-creado_en']
+
+    def __str__(self):
+        return f'{self.nombre} {self.apellidos} ({self.email}) - {self.get_estado_display()}'

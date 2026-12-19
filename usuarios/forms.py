@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
-from .models import Usuario
+from .models import Usuario, SolicitudAlta
 
 
 class CustomUserCreationForm(UserCreationForm):
@@ -57,3 +57,26 @@ class UserEditForm(forms.ModelForm):
             'pais': forms.TextInput(attrs={'class': 'form-control'}),
             'activo_fiscal': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
+
+
+class SolicitudAltaForm(forms.ModelForm):
+    """Formulario público para pedir una cuenta en la aplicación."""
+
+    class Meta:
+        model = SolicitudAlta
+        fields = ['nombre', 'apellidos', 'email', 'telefono', 'mensaje']
+        widgets = {
+            'nombre': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Tu nombre'}),
+            'apellidos': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Tus apellidos'}),
+            'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'tu@email.com'}),
+            'telefono': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Opcional'}),
+            'mensaje': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': '¿Para qué necesitas la cuenta? (opcional)'}),
+        }
+
+    def clean_email(self):
+        email = self.cleaned_data['email'].strip().lower()
+        if Usuario.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError('Ya existe una cuenta con ese email. Usa «¿Ha olvidado su contraseña?» en el login.')
+        if SolicitudAlta.objects.filter(email__iexact=email, estado='PENDIENTE').exists():
+            raise forms.ValidationError('Ya hay una solicitud pendiente con ese email. Te avisaremos cuando se revise.')
+        return email

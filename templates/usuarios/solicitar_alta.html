@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block title %}Solicitar alta{% endblock %}
+{% block page_title %}Solicitar alta{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="card-title mb-0"><i class="bi bi-person-plus me-2"></i>Solicitar una cuenta</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted small">
+                    Rellena tus datos y el administrador revisará tu solicitud.
+                    Recibirás un email para poner tu contraseña cuando se apruebe.
+                </p>
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {{ form.non_field_errors }}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ form.nombre.label }}</label>
+                            {{ form.nombre }}
+                            {{ form.nombre.errors }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ form.apellidos.label }}</label>
+                            {{ form.apellidos }}
+                            {{ form.apellidos.errors }}
+                        </div>
+                        <div class="col-md-7">
+                            <label class="form-label fw-semibold">{{ form.email.label }}</label>
+                            {{ form.email }}
+                            {{ form.email.errors }}
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label fw-semibold">{{ form.telefono.label }}</label>
+                            {{ form.telefono }}
+                            {{ form.telefono.errors }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ form.mensaje.label }}</label>
+                            {{ form.mensaje }}
+                            {{ form.mensaje.errors }}
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 mt-4">
+                        <i class="bi bi-send me-1"></i> Enviar solicitud
+                    </button>
+                    <a href="{% url 'usuarios:login' %}" class="btn btn-secondary w-100 mt-2">Volver al login</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
