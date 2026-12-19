@@ -55,6 +55,8 @@ if DEBUG:
     # Debe ir ANTES de django.contrib.staticfiles para que su runserver gane
     INSTALLED_APPS.insert(0, 'livereload')
     MIDDLEWARE.append('livereload.middleware.LiveReloadScript')
+    # El puerto por defecto (35729) lo ocupa Sublime Text en este PC
+    LIVERELOAD_PORT = 35730
 
 ROOT_URLCONF = 'config.urls'
 
