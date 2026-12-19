@@ -4,9 +4,14 @@
 {% block page_title %}Detalle Convocatoria{% endblock %}
 
 {% block extra_header %}
-<a href="{% url 'subvenciones:lista_convocatorias' %}" class="btn btn-sm btn-outline-secondary mb-3">
-    <i class="bi bi-arrow-left me-1"></i> Volver al listado
-</a>
+<div class="d-flex gap-2 mb-3">
+    <a href="{% url 'subvenciones:lista_convocatorias' %}" class="btn btn-sm btn-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Volver al listado
+    </a>
+    <a href="{% url 'subvenciones:editar_convocatoria' convocatoria.pk %}" class="btn btn-sm btn-primary">
+        <i class="bi bi-pencil me-1"></i> Editar convocatoria
+    </a>
+</div>
 {% endblock %}
 
 {% block content %}
@@ -41,7 +46,7 @@
                     <dd class="col-sm-9">{{ convocatoria.fecha_limite_solicitud|date:"d/m/Y" }}</dd>
                     
                     <dt class="col-sm-3 fw-bold">Importe total</dt>
-                    <dd class="col-sm-9 text-end">{{ convocatoria.importe_total }} €</dd>
+                    <dd class="col-sm-9">{{ convocatoria.importe_total|floatformat:2 }} €</dd>
                     
                     <dt class="col-sm-3 fw-bold">Requisitos</dt>
                     <dd class="col-sm-9">{{ convocatoria.requisitos|default:"—" }}</dd>
