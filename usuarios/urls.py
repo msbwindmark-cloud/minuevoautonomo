@@ -40,6 +40,10 @@ urlpatterns = [
     path('notificaciones/', views.notificaciones, name='notificaciones'),
     path('notificacion/<int:pk>/leer/', views.marcar_notificacion_leida, name='marcar_notificacion_leida'),
 
+    # Copias de seguridad y auditoría
+    path('copias-seguridad/', views.copias_seguridad, name='copias_seguridad'),
+    path('auditoria/', views.auditoria, name='auditoria'),
+
     # Calendario de vencimientos
     path('calendario-vencimientos/', views.calendario_vencimientos, name='calendario_vencimientos'),
 ]

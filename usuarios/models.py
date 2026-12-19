@@ -155,6 +155,9 @@ class AuditLog(models.Model):
         ('ADD', 'Creación'),
         ('CHANGE', 'Modificación'),
         ('DELETE', 'Eliminación'),
+        ('LOGIN', 'Inicio de sesión'),
+        ('LOGOUT', 'Cierre de sesión'),
+        ('ENVIO', 'Envío'),
     ]
 
     usuario = models.ForeignKey(
@@ -180,5 +183,17 @@ class AuditLog(models.Model):
     def __str__(self):
         return f'{self.get_accion_display()} en {self.modelo_afectado} ID:{self.registro_id} por {self.usuario}'
 
+
+class DestinatarioCopia(models.Model):
+    """Email que recibe las copias de seguridad de la base de datos."""
+    email = models.EmailField(unique=True, verbose_name='Email')
+    activo = models.BooleanField(default=True, verbose_name='Activo')
+    creado_en = models.DateTimeField(auto_now_add=True, verbose_name='Creado en')
+
     class Meta:
-        app_label = 'usuarios'
+        verbose_name = 'Destinatario de copia'
+        verbose_name_plural = 'Destinatarios de copia'
+        ordering = ['email']
+
+    def __str__(self):
+        return self.email

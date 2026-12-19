@@ -16,7 +16,7 @@ from django.utils.html import format_html
 from django.views import View
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
 
-from .models import Usuario
+from .models import Usuario, AuditLog
 from .forms import CustomUserCreationForm, UserEditForm
 
 
@@ -305,4 +305,142 @@ def calendario_vencimientos(request):
         'eventos': eventos,
         'desde': desde,
         'hasta': hasta,
+    })
+
+# ============================================================
+# COPIAS DE SEGURIDAD
+# ============================================================
+
+def crear_zip_bd():
+    """Comprime la base de datos SQLite en memoria y devuelve los bytes."""
+    import io
+    import os
+    import zipfile
+
+    from django.conf import settings
+
+    ruta_bd = str(settings.DATABASES['default']['NAME'])
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as archivo_zip:
+        archivo_zip.write(ruta_bd, arcname=os.path.basename(ruta_bd))
+    return buffer.getvalue()
+
+
+def enviar_copia_seguridad(destinatarios=None):
+    """Envía la BD comprimida por email. Devuelve la lista de destinatarios usados."""
+    from django.conf import settings
+    from django.core.mail import EmailMessage
+
+    from .models import DestinatarioCopia
+
+    if destinatarios is None:
+        destinatarios = list(
+            DestinatarioCopia.objects.filter(activo=True).values_list('email', flat=True)
+        )
+    if not destinatarios:
+        return []
+
+    sello = timezone.localtime().strftime('%Y%m%d_%H%M%S')
+    email = EmailMessage(
+        subject=f'Copia de seguridad Gestión Autónomos · {sello}',
+        body=(
+            'Adjunto la copia comprimida de la base de datos de Gestión Autónomos.'
+            '\n\nGuarda este archivo en un lugar seguro.'
+        ),
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=destinatarios,
+    )
+    email.attach(f'copia_seguridad_{sello}.zip', crear_zip_bd(), 'application/zip')
+    email.send(fail_silently=False)
+    return destinatarios
+
+
+@login_required
+def copias_seguridad(request):
+    """Gestión de destinatarios y envío manual de copias de seguridad."""
+    from .auditoria import registrar_auditoria
+    from .models import DestinatarioCopia
+
+    if not request.user.es_superusuario:
+        messages.error(request, 'Solo un superusuario puede gestionar las copias de seguridad.')
+        return redirect('usuarios:dashboard')
+
+    if request.method == 'POST':
+        accion = request.POST.get('accion')
+        if accion == 'enviar':
+            try:
+                enviados = enviar_copia_seguridad()
+                if enviados:
+                    messages.success(request, f'Copia de seguridad enviada a: {", ".join(enviados)}')
+                    registrar_auditoria(
+                        request.user, 'ENVIO', 'CopiaSeguridad', 0,
+                        nuevo=f'Copia enviada a: {", ".join(enviados)}',
+                    )
+                else:
+                    messages.warning(request, 'No hay destinatarios activos.')
+            except Exception as error:
+                messages.error(request, f'No se pudo enviar la copia: {str(error)[:120]}')
+        elif accion == 'anadir':
+            email_nuevo = (request.POST.get('email') or '').strip().lower()
+            if email_nuevo:
+                _, creado = DestinatarioCopia.objects.get_or_create(email=email_nuevo)
+                if creado:
+                    messages.success(request, f'Destinatario {email_nuevo} añadido.')
+                else:
+                    messages.info(request, f'{email_nuevo} ya estaba en la lista.')
+        elif accion == 'eliminar':
+            destinatario = get_object_or_404(DestinatarioCopia, pk=request.POST.get('pk'))
+            email_borrado = destinatario.email
+            destinatario.delete()
+            messages.success(request, f'Destinatario {email_borrado} eliminado.')
+        return redirect('usuarios:copias_seguridad')
+
+    destinatarios = DestinatarioCopia.objects.all()
+    ultima = AuditLog.objects.filter(modelo_afectado='CopiaSeguridad').first()
+    return render(request, 'usuarios/copias_seguridad.html', {
+        'destinatarios': destinatarios,
+        'ultima': ultima,
+    })
+
+
+# ============================================================
+# AUDITORÍA
+# ============================================================
+
+@login_required
+def auditoria(request):
+    """Listado filtrable de todos los registros de auditoría."""
+    if not request.user.es_superusuario:
+        messages.error(request, 'Solo un superusuario puede ver la auditoría.')
+        return redirect('usuarios:dashboard')
+
+    registros = AuditLog.objects.select_related('usuario')
+    modelo = request.GET.get('modelo', '')
+    accion = request.GET.get('accion', '')
+    texto = request.GET.get('q', '')
+    if modelo:
+        registros = registros.filter(modelo_afectado=modelo)
+    if accion:
+        registros = registros.filter(accion=accion)
+    if texto:
+        registros = registros.filter(
+            Q(usuario__username__icontains=texto)
+            | Q(campo_cambiado__icontains=texto)
+            | Q(valor_nuevo__icontains=texto)
+            | Q(valor_anterior__icontains=texto)
+        )
+
+    paginator = Paginator(registros, 25)
+    pagina = paginator.get_page(request.GET.get('page'))
+    modelos = (
+        AuditLog.objects.values_list('modelo_afectado', flat=True)
+        .distinct().order_by('modelo_afectado')
+    )
+    return render(request, 'usuarios/auditoria.html', {
+        'registros': pagina,
+        'modelos': modelos,
+        'acciones': AuditLog.ACCION_CHOICES,
+        'modelo': modelo,
+        'accion': accion,
+        'q': texto,
     })

@@ -1,88 +1,105 @@
-# signals.py - App usuarios
-import django.db.models as models
-from django.db.models.signals import pre_save, post_save, pre_delete
+"""Auditoría automática de toda la aplicación.
+
+Registra en AuditLog:
+- Creaciones, modificaciones (campo a campo) y borrados de cualquier modelo.
+- Inicios y cierres de sesión.
+"""
+from django.contrib.auth.signals import user_logged_in, user_logged_out
+from django.db.models.signals import post_delete, post_save, pre_save
 from django.dispatch import receiver
-from .models import Usuario, AuditLog
-from django.contrib.auth import get_user_model
+
+from .auditoria import registrar_auditoria
+from .middleware import usuario_actual
+
+# Modelos que no se auditan (ruido o recursión)
+MODELOS_IGNORADOS = {
+    'AuditLog',
+    'Session',
+    'ContentType',
+    'Permission',
+    'LogEntry',
+}
+
+# Campos que nunca se guardan en la auditoría (seguridad)
+CAMPOS_SECRETOS = {'password', 'last_login'}
 
 
-@receiver(pre_save, sender=Usuario)
-def auditlog_usuario_pre_save(sender, instance, **kwargs):
-    """Guardar auditoría antes de guardar un Usuario."""
-    # Si es una nueva creación (no tiene pk aún o es None en BD)
+def _ignorar(sender):
+    return sender.__name__ in MODELOS_IGNORADOS
+
+
+def _resumen(instance):
+    """Texto legible con los valores principales del registro."""
+    partes = []
+    for campo in instance._meta.fields:
+        if campo.name in CAMPOS_SECRETOS:
+            continue
+        try:
+            valor = getattr(instance, campo.name)
+        except Exception:
+            continue
+        if valor in (None, ''):
+            continue
+        partes.append(f'{campo.name}={valor}')
+    return ' | '.join(partes)[:2000]
+
+
+@receiver(pre_save)
+def guardar_estado_anterior(sender, instance, **kwargs):
+    """Guarda una copia del estado en BD antes de modificarlo."""
+    if _ignorar(sender) or not instance.pk:
+        instance._estado_anterior = None
+        return
     try:
-        existente = Usuario.objects.get(pk=instance.pk)
-        hay_cambio = False
-        campos_cambiados = []
-
-        # Comparar campos que queremos auditar (excluir passwords por seguridad)
-        campos_auditar = [
-            'tipo_usuario', 'numero_colegiado', 'direccion_fiscal',
-            'direccion_fiscal', 'codigo_postal', 'poblacion',
-            'provincia', 'pais', 'activo_fiscal',
-        ]
-
-        for campo in campos_auditar:
-            viejo = getattr(existente, campo, None)
-            nuevo = getattr(instance, campo, None)
-            if viejo != nuevo:
-                hay_cambio = True
-                # Guardar valor viejo y nuevo como texto
-                valor_ant = str(viejo) if viejo is not None else 'NULL'
-                valor_nue = str(nuevo) if nuevo is not None else 'NULL'
-
-                AuditLog.objects.create(
-                    usuario=instance,  # El usuario que está saving (puede ser el mismo o distinto en edición)
-                    modelo_afectado='Usuario',
-                    registro_id=instance.pk,
-                    campo_cambiado=campo,
-                    valor_anterior=valor_ant,
-                    valor_nuevo=valor_nue,
-                    accion='CHANGE' if instance.pk else 'ADD',
-                )
-                campos_cambiados.append(campo)
-
-        # Si no hay cambios, no creamos registro (o podemos crear ADD siempre)
-        if not instance.pk:
-            # Creación siempre registrada
-            if not AuditLog.objects.filter(registro_id=instance.pk, modelo_afectado='Usuario', accion='ADD').exists():
-                AuditLog.objects.create(
-                    usuario=instance,
-                    modelo_afectado='Usuario',
-                    registro_id=instance.pk,
-                    accion='ADD',
-                )
-
-    except Usuario.DoesNotExist:
-        # Es una nueva creación
-        pass
+        instance._estado_anterior = sender.objects.get(pk=instance.pk)
+    except sender.DoesNotExist:
+        instance._estado_anterior = None
 
 
-@receiver(post_save, sender=Usuario)
-def auditlog_usuario_post_save(sender, instance, created, **kwargs):
-    """Post-save para Usuario - asegurar registro ADD."""
+@receiver(post_save)
+def auditar_guardado(sender, instance, created, **kwargs):
+    if _ignorar(sender):
+        return
+    usuario = usuario_actual()
+
     if created:
-        # Verificar que existe el registro ADD
-        if not AuditLog.objects.filter(
-            modelo_afectado='Usuario', registro_id=instance.pk, accion='ADD'
-        ).exists():
-            AuditLog.objects.create(
-                usuario=instance,
-                modelo_afectado='Usuario',
-                registro_id=instance.pk,
-                accion='ADD',
+        registrar_auditoria(
+            usuario, 'ADD', sender.__name__, instance.pk,
+            nuevo=_resumen(instance),
+        )
+        return
+
+    anterior = getattr(instance, '_estado_anterior', None)
+    if anterior is None:
+        return
+    for campo in instance._meta.fields:
+        if campo.name in CAMPOS_SECRETOS:
+            continue
+        viejo = getattr(anterior, campo.name)
+        nuevo = getattr(instance, campo.name)
+        if viejo != nuevo:
+            registrar_auditoria(
+                usuario, 'CHANGE', sender.__name__, instance.pk,
+                campo=campo.name, anterior=viejo, nuevo=nuevo,
             )
 
 
-@receiver(pre_delete, sender=Usuario)
-def auditlog_usuario_pre_delete(sender, instance, **kwargs):
-    """Pre-delete para Usuario - registrar borrado."""
-    AuditLog.objects.create(
-        usuario=instance,  # El usuario que se está borrando
-        modelo_afectado='Usuario',
-        registro_id=instance.pk,
-        campo_cambiado='',
-        valor_anterior='',
-        valor_nuevo='',
-        accion='DELETE',
+@receiver(post_delete)
+def auditar_borrado(sender, instance, **kwargs):
+    if _ignorar(sender):
+        return
+    registrar_auditoria(
+        usuario_actual(), 'DELETE', sender.__name__, instance.pk,
+        anterior=_resumen(instance),
     )
+
+
+@receiver(user_logged_in)
+def auditar_login(sender, request, user, **kwargs):
+    registrar_auditoria(user, 'LOGIN', 'Sesión', user.pk, nuevo=f'Entra {user.get_username()}')
+
+
+@receiver(user_logged_out)
+def auditar_logout(sender, request, user, **kwargs):
+    if user:
+        registrar_auditoria(user, 'LOGOUT', 'Sesión', user.pk, anterior=f'Sale {user.get_username()}')
