@@ -20,7 +20,7 @@ class InmuebleForm(forms.ModelForm):
             'provincia': forms.TextInput(attrs={'class': 'form-control'}),
             'superficie': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': 0}),
             'precio_mes': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': 0}),
-            'fecha_alta': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            'fecha_alta': forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-control', 'type': 'date'}),
             'activo': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
 
@@ -32,8 +32,8 @@ class ContratoForm(forms.ModelForm):
         widgets = {
             'inmueble': forms.Select(attrs={'class': 'form-select'}),
             'titular': forms.Select(attrs={'class': 'form-select'}),
-            'fecha_inicio': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'fecha_fin': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            'fecha_inicio': forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-control', 'type': 'date'}),
+            'fecha_fin': forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-control', 'type': 'date'}),
             'precio_contrato': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': 0}),
             'deposito_garantia': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': 0}),
             'estado': forms.Select(attrs={'class': 'form-select'}),

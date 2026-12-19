@@ -51,6 +51,20 @@ def detalle_inmueble(request, pk):
     return render(request, 'alquileres/detalle_inmueble.html', {'inmueble': inmueble})
 
 
+@login_required
+def editar_inmueble(request, pk):
+    inmueble = get_object_or_404(Inmueble, pk=pk)
+    if request.method == 'POST':
+        form = InmuebleForm(request.POST, instance=inmueble)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f'Inmueble {inmueble.titulo} actualizado correctamente.')
+            return redirect('alquileres:detalle_inmueble', pk=inmueble.pk)
+    else:
+        form = InmuebleForm(instance=inmueble)
+    return render(request, 'alquileres/form_inmueble.html', {'form': form, 'accion': 'Editar'})
+
+
 # ============================================================
 # CONTRATOS
 # ============================================================

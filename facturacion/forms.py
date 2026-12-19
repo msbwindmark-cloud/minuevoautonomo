@@ -24,8 +24,8 @@ class FacturaForm(forms.ModelForm):
             'cliente': forms.Select(attrs={'class': 'form-select'}),
             'estado': forms.Select(attrs={'class': 'form-select'}),
             'serie': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'FAC'}),
-            'fecha_expedicion': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'fecha_operacion': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            'fecha_expedicion': forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-control', 'type': 'date'}),
+            'fecha_operacion': forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-control', 'type': 'date'}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -58,7 +58,7 @@ class GastoForm(forms.ModelForm):
         fields = ['proveedor', 'fecha', 'base_imponible', 'iva_deducible', 'categoria', 'archivo_adjunto']
         widgets = {
             'proveedor': forms.TextInput(attrs={'class': 'form-control'}),
-            'fecha': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            'fecha': forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-control', 'type': 'date'}),
             'base_imponible': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
             'iva_deducible': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
             'categoria': forms.TextInput(attrs={'class': 'form-control'}),
@@ -76,7 +76,7 @@ class FacturaRecurrenteForm(forms.ModelForm):
             'iva': forms.Select(attrs={'class': 'form-select'}),
             'irpf': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
             'periodicidad': forms.Select(attrs={'class': 'form-select'}),
-            'proxima_emision': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            'proxima_emision': forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-control', 'type': 'date'}),
             'activa': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
 
