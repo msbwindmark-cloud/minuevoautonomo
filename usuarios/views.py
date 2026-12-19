@@ -203,49 +203,102 @@ def dashboard(request):
 
 @login_required
 def notificaciones(request):
-    """Vista de notificaciones del usuario."""
-    from facturacion.models import Factura
+    """Notificaciones: facturas, contratos, convocatorias y alertas."""
     from alquileres.models import Contrato
+    from facturacion.models import Factura
+    from subvenciones.models import AlertaSubvencion, Convocatoria
 
     user = request.user
+    hoy = timezone.now().date()
     notificaciones = []
 
-    # Notificaciones de facturas próximas a vencer o vencidas
-    if user.es_autonomo:
-        facturas_vencidas = Factura.objects.filter(
-            creado_por=user,
-            estado='EMITIDA',
-        )
-        # Simplificado: añadimos algunas notificaciones
-        for f in facturas_vencidas[:5]:
-            notificaciones.append({
-                'tipo': 'factura',
-                'mensaje': f'Factura {f.numero_completo} pendiente de pago',
-                'fecha': f.fecha_expedicion,
-                'url': reverse('facturacion:detalle_factura', args=[f.pk]),
-            })
+    # Facturas emitidas pendientes de cobro (vencidas o que vencen en 15 días)
+    facturas = Factura.objects.filter(estado='EMITIDA').select_related('cliente')
+    if not user.es_superusuario:
+        facturas = facturas.filter(creado_por=user)
+    for factura in facturas:
+        vencimiento = factura.fecha_expedicion + timedelta(days=30)
+        dias = (vencimiento - hoy).days
+        if dias < 0:
+            urgencia, texto = 'danger', f'vencida hace {-dias} días'
+        elif dias <= 15:
+            urgencia, texto = 'warning', f'vence en {dias} días'
+        else:
+            continue
+        notificaciones.append({
+            'tipo': 'factura',
+            'urgencia': urgencia,
+            'mensaje': f'Factura {factura.numero_completo} de {factura.cliente.nombre} ({factura.total:.2f} €) {texto}',
+            'fecha': vencimiento,
+            'url': reverse('facturacion:detalle_factura', args=[factura.pk]),
+        })
 
-    # Notificaciones de contratos proximos a finalizar
-    if user.es_propietario:
-        hoy = timezone.now().date()
-        futuros = Contrato.objects.filter(
-            titular=user,
-            fecha_fin__gte=hoy,
-            fecha_fin__lte=hoy + timedelta(days=30),
-        )
-        for c in futuros:
-            notificaciones.append({
-                'tipo': 'contrato',
-                'mensaje': f'Contrato de {c.inmueble.titulo} vence el {c.fecha_fin.strftime("%d/%m/%Y")}',
-                'fecha': c.fecha_fin,
-                'url': reverse('alquileres:detalle_contrato', args=[c.pk]),
-            })
+    # Contratos activos que vencen en los próximos 30 días
+    contratos = Contrato.objects.filter(
+        estado='ACTIVO', fecha_fin__gte=hoy, fecha_fin__lte=hoy + timedelta(days=30)
+    ).select_related('inmueble', 'titular')
+    if not user.es_superusuario:
+        contratos = contratos.filter(titular=user)
+    for contrato in contratos:
+        notificaciones.append({
+            'tipo': 'contrato',
+            'urgencia': 'warning',
+            'mensaje': f'Contrato de {contrato.inmueble.titulo} vence el {contrato.fecha_fin.strftime("%d/%m/%Y")}',
+            'fecha': contrato.fecha_fin,
+            'url': reverse('alquileres:detalle_contrato', args=[contrato.pk]),
+        })
+
+    # Convocatorias con plazo abierto que vencen en los próximos 30 días
+    convocatorias = Convocatoria.objects.filter(
+        fecha_limite_solicitud__gte=hoy,
+        fecha_limite_solicitud__lte=hoy + timedelta(days=30),
+    ).exclude(estado__in=['FINALIZADA', 'ANULADA'])
+    for convocatoria in convocatorias:
+        dias = (convocatoria.fecha_limite_solicitud - hoy).days
+        notificaciones.append({
+            'tipo': 'subvencion',
+            'urgencia': 'warning' if dias <= 7 else 'info',
+            'mensaje': f'Convocatoria «{convocatoria.titulo}»: plazo hasta el {convocatoria.fecha_limite_solicitud.strftime("%d/%m/%Y")}',
+            'fecha': convocatoria.fecha_limite_solicitud,
+            'url': reverse('subvenciones:detalle_convocatoria', args=[convocatoria.pk]),
+        })
+
+    # Alertas de subvención sin leer
+    for alerta in AlertaSubvencion.objects.filter(usuario=user, leida=False)[:5]:
+        notificaciones.append({
+            'tipo': 'alerta',
+            'urgencia': 'info',
+            'mensaje': f'Alerta: {alerta.titulo}',
+            'fecha': alerta.fecha_alerta,
+            'url': reverse('subvenciones:lista_alertas'),
+        })
 
     # Ordenar por fecha descendente
     notificaciones.sort(key=lambda x: x['fecha'], reverse=True)
 
+    # Búsqueda y filtros
+    texto = request.GET.get('q', '').strip()
+    tipo = request.GET.get('tipo', '')
+    urgencia = request.GET.get('urgencia', '')
+    if texto:
+        notificaciones = [n for n in notificaciones if texto.lower() in n['mensaje'].lower()]
+    if tipo:
+        notificaciones = [n for n in notificaciones if n['tipo'] == tipo]
+    if urgencia:
+        notificaciones = [n for n in notificaciones if n['urgencia'] == urgencia]
+
+    # Paginación (10 por página)
+    paginador = Paginator(notificaciones, 10)
+    pagina = paginador.get_page(request.GET.get('page'))
+
     return render(request, 'usuarios/notificaciones.html', {
-        'notificaciones': notificaciones,
+        'notificaciones': pagina,
+        'total': paginador.count,
+        'q': texto,
+        'tipo': tipo,
+        'urgencia': urgencia,
+        'tipos': [('factura', 'Facturas'), ('contrato', 'Contratos'), ('subvencion', 'Subvenciones'), ('alerta', 'Alertas')],
+        'urgencias': [('danger', 'Urgente'), ('warning', 'Aviso'), ('info', 'Información')],
     })
 
 

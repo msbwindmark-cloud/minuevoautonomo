@@ -5,37 +5,91 @@
 
 {% block content %}
 <div class="row justify-content-center">
-    <div class="col-md-6 col-lg-5">
-        <div class="card shadow">
-            <div class="card-header bg-warning text-dark">
-                <h5 class="card-title mb-0">Notificaciones</h5>
+    <div class="col-lg-9">
+        <div class="card shadow-sm mb-3">
+            <div class="card-body">
+                <form method="get" class="row g-2 align-items-end">
+                    <div class="col-12 col-md-5">
+                        <label class="form-label fw-bold small text-muted mb-1">Buscar</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Texto de la notificación…">
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label class="form-label fw-bold small text-muted mb-1">Tipo</label>
+                        <select name="tipo" class="form-select">
+                            <option value="">Todos</option>
+                            {% for valor, etiqueta in tipos %}
+                            <option value="{{ valor }}" {% if valor == tipo %}selected{% endif %}>{{ etiqueta }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label class="form-label fw-bold small text-muted mb-1">Urgencia</label>
+                        <select name="urgencia" class="form-select">
+                            <option value="">Todas</option>
+                            {% for valor, etiqueta in urgencias %}
+                            <option value="{{ valor }}" {% if valor == urgencia %}selected{% endif %}>{{ etiqueta }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-3">
+                        <button type="submit" class="btn btn-primary">Filtrar</button>
+                        <a href="{% url 'usuarios:notificaciones' %}" class="btn btn-secondary">
+                            <i class="bi bi-x-lg me-1"></i> Limpiar
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0"><i class="bi bi-bell me-2"></i>Notificaciones</h5>
+                <span class="badge bg-dark">{{ total }}</span>
             </div>
             <div class="card-body p-0">
-                {% if notificaciones %}
                 <div class="list-group list-group-flush">
                     {% for notif in notificaciones %}
-                    <a href="{{ notif.url }}" class="list-group-item list-group-item-action d-flex align-items-start py-3{% if forloop.first %} border-0 border-end bg-white{% endif %}">
-                        <div class="w-100">
-                            <h6 class="mb-1">{{ notif.mensaje }}</h6>
+                    <a href="{{ notif.url }}" class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3">
+                        <span class="badge bg-{{ notif.urgencia }} rounded-pill p-2">
+                            {% if notif.tipo == 'factura' %}<i class="bi bi-receipt"></i>
+                            {% elif notif.tipo == 'contrato' %}<i class="bi bi-building"></i>
+                            {% elif notif.tipo == 'subvencion' %}<i class="bi bi-award"></i>
+                            {% else %}<i class="bi bi-bell"></i>{% endif %}
+                        </span>
+                        <div class="flex-grow-1">
+                            <div class="fw-semibold">{{ notif.mensaje }}</div>
                             <small class="text-muted">{{ notif.fecha|date:"d/m/Y" }}</small>
                         </div>
-                        <svg class="bi flex-shrink-0 ms-2" width="16" height="16" role="img" aria-label="Ver detalles"><use xlink:href="#chevron-right"/></svg>
+                        <i class="bi bi-chevron-right text-muted"></i>
                     </a>
                     {% empty %}
-                    <div class="list-group-item text-center py-4 text-muted">
+                    <div class="text-center py-5 text-muted">
                         <i class="bi bi-bell-slash display-6 mb-2"></i>
-                        <p class="mb-0">No hay notificaciones nuevas.</p>
+                        <p class="mb-0">No hay notificaciones que mostrar.</p>
                     </div>
                     {% endfor %}
                 </div>
-                {% else %}
-                <div class="text-center py-4 text-muted">
-                    <i class="bi bi-bell-slash display-6 mb-2"></i>
-                    <p class="mb-0">No hay notificaciones nuevas.</p>
-                </div>
-                {% endif %}
             </div>
+            {% if notificaciones.has_other_pages %}
+            <div class="card-footer">
+                <nav class="mt-2">
+                    <ul class="pagination pagination-sm justify-content-center mb-0">
+                        {% if notificaciones.has_previous %}
+                        <li class="page-item"><a class="page-link" href="?q={{ q }}&tipo={{ tipo }}&urgencia={{ urgencia }}&page={{ notificaciones.previous_page_number }}">Anterior</a></li>
+                        {% endif %}
+                        <li class="page-item disabled"><span class="page-link">Página {{ notificaciones.number }} de {{ notificaciones.paginator.num_pages }}</span></li>
+                        {% if notificaciones.has_next %}
+                        <li class="page-item"><a class="page-link" href="?q={{ q }}&tipo={{ tipo }}&urgencia={{ urgencia }}&page={{ notificaciones.next_page_number }}">Siguiente</a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% endif %}
         </div>
+        <div class="text-muted small mt-2 text-center">Máximo 10 por página.</div>
     </div>
 </div>
 {% endblock %}
