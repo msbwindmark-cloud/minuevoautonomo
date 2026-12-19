@@ -4,31 +4,36 @@
 {% block page_title %}Facturación{% endblock %}
 
 {% block extra_header %}
-    <a href="{% url 'facturacion:crear_factura' %}" class="btn btn-primary">
-        <i class="bi bi-plus-lg me-1"></i> Nueva Factura
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a href="{% url 'facturacion:crear_factura' %}" class="btn btn-sm btn-primary">
+        <i class="bi bi-plus-lg me-1"></i> Nueva factura
     </a>
-    <a href="{% url 'facturacion:exportar_excel_facturas' %}?q={{ query }}" class="btn btn-outline-success w-100 mt-2">
+    <a href="{% url 'facturacion:exportar_excel_facturas' %}?q={{ query }}" class="btn btn-sm btn-outline-success">
         <i class="bi bi-file-excel me-1"></i> Exportar a Excel
     </a>
+</div>
 {% endblock %}
 
 {% block content %}
 <div class="card shadow-sm mb-4">
     <div class="card-body">
-        <div class="row g-3 align-items-center">
-            <div class="col-12 col-md-8">
-                <label class="form-label fw-bold small text-muted mb-1">Buscar factura</label>
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-12 col-md-7 col-lg-6">
+                <label for="buscar-factura" class="form-label fw-bold small text-muted mb-1">Buscar factura</label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="bi bi-search"></i></span>
-                    <input type="text" name="q" class="form-control" placeholder="Serie, número o cliente" value="{{ query }}">
+                    <input type="text" id="buscar-factura" name="q" class="form-control" placeholder="Serie, número o cliente" value="{{ query }}">
                 </div>
             </div>
-            <div class="col-12 col-md-4 d-grid">
-                <a href="{% url 'facturacion:lista_facturas' %}?q={{ query }}" class="btn btn-outline-secondary w-100">
-                    <i class="bi bi-arrow-clockwise me-1"></i> Limpiar
+            <div class="col-12 col-md-auto">
+                <button type="submit" class="btn btn-primary">Buscar</button>
+                {% if query %}
+                <a href="{% url 'facturacion:lista_facturas' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-lg me-1"></i> Limpiar
                 </a>
+                {% endif %}
             </div>
-        </div>
+        </form>
     </div>
 </div>
 

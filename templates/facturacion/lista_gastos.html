@@ -4,12 +4,14 @@
 {% block page_title %}Gastos Deducibles{% endblock %}
 
 {% block extra_header %}
-    <a href="{% url 'facturacion:crear_gasto' %}" class="btn btn-primary">
-        <i class="bi bi-plus-lg me-1"></i> Nuevo Gasto
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a href="{% url 'facturacion:crear_gasto' %}" class="btn btn-sm btn-primary">
+        <i class="bi bi-plus-lg me-1"></i> Nuevo gasto
     </a>
-    <a href="{% url 'facturacion:exportar_excel_gastos' %}?q={{ query }}" class="btn btn-outline-success w-100 mt-2">
+    <a href="{% url 'facturacion:exportar_excel_gastos' %}?q={{ query }}" class="btn btn-sm btn-outline-success">
         <i class="bi bi-file-excel me-1"></i> Exportar a Excel
     </a>
+</div>
 {% endblock %}
 
 {% block content %}

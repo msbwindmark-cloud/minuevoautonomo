@@ -10,8 +10,6 @@
     <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
     <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
 
-    {% block extra_header %}{% endblock %}
-
     <style>
         body { min-height: 100vh; background-color: #f5f5f5; }
         #sidebar { min-height: 100vh; }
@@ -180,11 +178,18 @@
                 {% endif %}
                 <span class="navbar-brand mb-0 h5">{% block page_title %}Gestión Autónomos{% endblock %}</span>
                 {% if user.is_authenticated %}
-                <a href="{% url 'usuarios:perfil' %}" class="text-secondary ms-auto" title="Mi perfil">
+                <a href="{% url 'usuarios:perfil' %}"
+                   class="text-secondary ms-auto d-flex align-items-center gap-2 text-decoration-none"
+                   title="Mi perfil fiscal">
                     <i class="bi bi-person-circle fs-5"></i>
+                    <span class="small d-none d-sm-inline">{{ user.get_full_name|default:user.username }}</span>
                 </a>
                 {% endif %}
             </nav>
+
+            <div class="px-3">
+                {% block extra_header %}{% endblock %}
+            </div>
 
             <div class="container-fluid px-3">
                 {% block content %}{% endblock %}
