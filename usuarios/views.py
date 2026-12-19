@@ -51,12 +51,24 @@ def crear_usuario(request):
 
 
 def login_view(request):
-    """Vista de login con soporte MFA/Gmail App Password."""
+    """Vista de login: acepta nombre de usuario o email."""
     if request.user.is_authenticated:
         return redirect('usuarios:dashboard')
 
     if request.method == 'POST':
-        form = AuthenticationForm(request, data=request.POST)
+        # Permitir entrar con email: si el valor no es un username, buscamos por email
+        identificador = request.POST.get('username', '').strip()
+        if identificador and not Usuario.objects.filter(username=identificador).exists():
+            usuario_por_email = Usuario.objects.filter(email__iexact=identificador).first()
+            if usuario_por_email:
+                datos = request.POST.copy()
+                datos['username'] = usuario_por_email.username
+                form = AuthenticationForm(request, data=datos)
+            else:
+                form = AuthenticationForm(request, data=request.POST)
+        else:
+            form = AuthenticationForm(request, data=request.POST)
+
         if form.is_valid():
             user = form.get_user()
             login(request, user)
