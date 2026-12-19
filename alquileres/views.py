@@ -16,6 +16,7 @@ from usuarios.models import Usuario
 # ============================================================
 
 @login_required
+@rol_requerido('PROPIETARIO')
 def lista_inmuebles(request):
     query = request.GET.get('q', '').strip()
     qs = Inmueble.objects.all()
@@ -85,6 +86,7 @@ def editar_inmueble(request, pk):
 # ============================================================
 
 @login_required
+@rol_requerido('PROPIETARIO')
 def lista_contratos(request):
     query = request.GET.get('q', '').strip()
     qs = Contrato.objects.select_related('inmueble', 'titular')
@@ -152,6 +154,7 @@ def crear_contrato(request):
 
 
 @login_required
+@rol_requerido('PROPIETARIO')
 def detalle_contrato(request, pk):
     contrato = get_object_or_404(Contrato, pk=pk, borrado=False)
     return render(request, 'alquileres/detalle_contrato.html', {'contrato': contrato})

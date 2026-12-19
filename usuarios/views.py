@@ -704,3 +704,18 @@ def solicitudes_alta(request):
         'pendientes': SolicitudAlta.objects.filter(estado='PENDIENTE'),
         'revisadas': SolicitudAlta.objects.exclude(estado='PENDIENTE')[:20],
     })
+
+
+@login_required
+def permisos_roles(request):
+    if not request.user.es_superusuario:
+        messages.error(request, 'Solo un superusuario puede ver esta p?gina.')
+        return redirect('usuarios:dashboard')
+    matriz = [
+        ('Facturaci?n (listados, detalle, crear/editar/borrar/exportar)', 'AUTONOMO / SUPER'),
+        ('Alquileres (listados, detalle, crear/editar/borrar)', 'PROPIETARIO / SUPER'),
+        ('Subvenciones (crear/editar/borrar)', 'AUTONOMO / PROPIETARIO / SUPER'),
+        ('Copias de seguridad, auditor?a, solicitudes, historial emails, permisos', 'SUPER'),
+        ('2FA por email (opcional)', 'SUPER (activable en perfil)'),
+    ]
+    return render(request, 'usuarios/permisos_roles.html', {'matriz': matriz})

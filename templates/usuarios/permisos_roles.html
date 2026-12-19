@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+
+{% block title %}Permisos y roles{% endblock %}
+{% block page_title %}Permisos y roles{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm">
+    <div class="card-header bg-light fw-semibold"><i class="bi bi-shield-lock me-1"></i> Matriz de permisos</div>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead class="table-light"><tr><th>Módulo / acción</th><th>Roles permitidos</th></tr></thead>
+            <tbody>
+                {% for modulo, roles in matriz %}
+                <tr><td>{{ modulo }}</td><td><span class="badge bg-primary">{{ roles }}</span></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card-body small text-muted">
+        El superusuario siempre tiene acceso. Los roles se asignan en el perfil/administración de usuarios.
+    </div>
+</div>
+{% endblock %}

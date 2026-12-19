@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from usuarios.decorators import rol_requerido
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import render, get_object_or_404, redirect
@@ -51,6 +52,7 @@ def lista_convocatorias(request):
 
 
 @login_required
+@rol_requerido('AUTONOMO','PROPIETARIO')
 def crear_convocatoria(request):
     from .forms import ConvocatoriaForm
 
@@ -66,6 +68,7 @@ def crear_convocatoria(request):
 
 
 @login_required
+@rol_requerido('AUTONOMO','PROPIETARIO')
 def editar_convocatoria(request, pk):
     from .forms import ConvocatoriaForm
 
@@ -220,6 +223,7 @@ def enviar_whatsapp(request):
     })
 
 @login_required
+@rol_requerido('AUTONOMO','PROPIETARIO')
 def eliminar_convocatoria(request, pk):
     convocatoria = get_object_or_404(Convocatoria, pk=pk, borrado=False)
     if request.method == 'POST':

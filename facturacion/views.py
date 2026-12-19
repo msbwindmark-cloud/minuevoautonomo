@@ -33,6 +33,7 @@ from django.forms import modelformset_factory
 # ============================================================
 
 @login_required
+@rol_requerido('AUTONOMO')
 def lista_clientes(request):
     query = request.GET.get('q', '').strip()
     qs = Cliente.objects.filter(borrado=False)
@@ -66,6 +67,7 @@ def crear_cliente(request):
 
 @login_required
 @login_required
+@rol_requerido('AUTONOMO')
 def detalle_cliente(request, pk):
     """Ficha 360 del cliente: datos, totales y facturas."""
     cliente = get_object_or_404(Cliente, pk=pk, borrado=False)
@@ -171,6 +173,8 @@ def facturas_accion_lote(request):
     return redirect('facturacion:lista_facturas')
 
 
+@login_required
+@rol_requerido('AUTONOMO')
 def lista_facturas(request):
     query = request.GET.get('q', '')
     qs = Factura.objects.select_related('cliente', 'creado_por').filter(borrado=False)
@@ -288,6 +292,8 @@ def registrar_pago(request, pk):
     return redirect('facturacion:detalle_factura', pk=pk)
 
 
+@login_required
+@rol_requerido('AUTONOMO')
 def detalle_factura(request, pk):
     factura = get_object_or_404(Factura, pk=pk)
     lineas = factura.lineas.all()
@@ -378,8 +384,9 @@ def _pdf_factura(request, factura):
     ancho, alto = A4
 
     # Cabecera
+    titulo_doc = 'PRESUPUESTO' if getattr(factura, 'es_presupuesto', False) else 'FACTURA'
     c.setFont('Helvetica-Bold', 16)
-    c.drawString(20 * mm, alto - 20 * mm, 'FACTURA')
+    c.drawString(20 * mm, alto - 20 * mm, titulo_doc)
     c.setFont('Helvetica', 10)
     c.drawString(20 * mm, alto - 28 * mm, f'{factura.numero_completo}')
     c.drawString(120 * mm, alto - 28 * mm, f'Fecha: {factura.fecha_expedicion.strftime("%d/%m/%Y")}')
@@ -588,6 +595,7 @@ def papelera(request):
 # ============================================================
 
 @login_required
+@rol_requerido('AUTONOMO')
 def lista_gastos(request):
     query = request.GET.get('q', '').strip()
     qs = Gasto.objects.filter(borrado=False)
@@ -1161,6 +1169,7 @@ def _rango_trimestre(anio, trimestre):
 
 
 @login_required
+@rol_requerido('AUTONOMO')
 def estimador_fiscal(request):
     """Estimador en vivo de IVA, IRPF (modelo 130) y cuota del trimestre."""
     hoy = timezone.now().date()
@@ -1213,6 +1222,7 @@ def estimador_fiscal(request):
 
 
 @login_required
+@rol_requerido('AUTONOMO')
 def cashflow(request):
     """Previsión de tesorería a 90 días: cobros previstos, gastos y alquileres."""
     from alquileres.models import Contrato
@@ -1531,6 +1541,7 @@ def generar_facturas_recurrentes(usuario=None, hoy=None):
 
 
 @login_required
+@rol_requerido('AUTONOMO')
 def lista_recurrentes(request):
     """Listado de plantillas de facturación recurrente."""
     recurrentes = FacturaRecurrente.objects.filter(creado_por=request.user)
@@ -1596,6 +1607,7 @@ def _datos_libro_iva(usuario, anio, trimestre):
 
 
 @login_required
+@rol_requerido('AUTONOMO')
 def libro_iva(request):
     """Libro registro de IVA repercutido y soportado del trimestre."""
     hoy = timezone.now().date()
@@ -1663,6 +1675,7 @@ def libro_iva_csv(request):
 # ---------- Calendario fiscal ----------
 
 @login_required
+@rol_requerido('AUTONOMO')
 def calendario_fiscal(request):
     """Calendario de obligaciones fiscales con días restantes."""
     hoy = timezone.now().date()

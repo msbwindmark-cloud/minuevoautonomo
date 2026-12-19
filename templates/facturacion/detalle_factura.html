@@ -1,6 +1,6 @@
 ﻿{% extends 'base.html' %}
 
-{% block title %}Factura {{ factura.numero_completo }}{% endblock %}
+{% block title %}{% if factura.es_presupuesto %}Presupuesto{% else %}Factura{% endif %} {{ factura.numero_completo }}{% endblock %}
 {% block page_title %}Factura {{ factura.numero_completo }}{% endblock %}
 
 {% block extra_header %}

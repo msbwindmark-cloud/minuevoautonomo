@@ -78,3 +78,20 @@ Registro cronológico de todo lo hecho en el proyecto. Actualizarlo con cada cam
 - JS global de b?squeda AJAX: escucha `change` (selects) y ?Limpiar? resetea selects.
 - Login: ?Solicitar alta? y ?He olvidado mi contrase?a? en dos botones separados.
 
+## 2026 (tandas siguientes: mejoras grandes)
+- Dashboard: KPIs, gr?fico ingresos/gastos 6 meses, vencimientos, objetivo mensual (perfil) y resumen trimestral (IVA).
+- Modo oscuro/claro con bot?n en barra superior.
+- Notificaciones guardadas en BD (sincronizaci?n autom?tica), filtros AJAX, marcar una/todas como le?das, contador en men?.
+- B?squeda global (/buscar/).
+- Solicitud de alta p?blica + aprobaci?n por superusuario + email para fijar contrase?a.
+- Copias de seguridad: resumen semanal (bot?n y comando manage.py resumen_semanal) e historial de emails enviados.
+- Ficha cliente 360?.
+- Exportaci?n contable CSV.
+- Papelera/restaurar: facturas, gastos, clientes, inmuebles, contratos, convocatorias (borrado l?gico).
+- Acciones en lote en facturas (marcar pagadas/emitidas).
+- Pagos por factura (registro y paso a PAGADA al cubrir total).
+- Duplicar factura a borrador.
+- Presupuestos (campo es_presupuesto, crear/convertir).
+- 2FA por email opcional para superusuario (c?digo OTP, /verificar-otp/).
+- Permisos por rol (decorador) aplicados a acciones sensibles de facturaci?n/alquileres/subvenciones + pantalla matriz /permisos-roles/.
+
