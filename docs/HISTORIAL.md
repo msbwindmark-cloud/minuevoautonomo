@@ -69,3 +69,12 @@ Registro cronológico de todo lo hecho en el proyecto. Actualizarlo con cada cam
 - **WhiteNoise** instalado y configurado para servir estáticos en producción (PythonAnywhere).
 - Endpoint `/health/` y stub `/v1/models` para silenciar sondas externas.
 - `AGENTS.md` creado con convenciones y comandos.
+
+## 2026-12-19 (solicitudes de alta y notificaciones)
+- Nueva pantalla p?blica `/solicitar-alta/`: guarda la solicitud y avisa por email a los superusuarios.
+- Panel `/solicitudes-alta/` (solo superusuario): aprobar crea el usuario y env?a enlace para fijar contrase?a; permite rechazar.
+- `/notificaciones/` rellena con datos reales (facturas emitidas vencidas/por vencer, contratos pr?ximos a vencer, convocatorias con plazo cercano, alertas sin leer). Superusuario ve todo.
+- Notificaciones con b?squeda, filtro por tipo/urgencia, paginaci?n (10/p?gina) y AJAX en vivo.
+- JS global de b?squeda AJAX: escucha `change` (selects) y ?Limpiar? resetea selects.
+- Login: ?Solicitar alta? y ?He olvidado mi contrase?a? en dos botones separados.
+

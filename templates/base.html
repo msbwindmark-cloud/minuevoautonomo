@@ -287,6 +287,10 @@
             clearTimeout(temporizador);
             temporizador = setTimeout(buscar, 300);
         });
+        formulario.addEventListener('change', function () {
+            clearTimeout(temporizador);
+            temporizador = setTimeout(buscar, 0);
+        });
         formulario.addEventListener('submit', function (evento) {
             evento.preventDefault();
             clearTimeout(temporizador);
@@ -296,6 +300,7 @@
         if (limpiar) {
             limpiar.addEventListener('click', function () {
                 formulario.querySelectorAll('input[type="text"]').forEach(function (i) { i.value = ''; });
+                formulario.querySelectorAll('select').forEach(function (s) { s.value = ''; });
                 buscar();
             });
         }
