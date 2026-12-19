@@ -74,12 +74,11 @@ class Usuario(AbstractUser):
         hoy = timezone.now().date()
         limite = hoy + timedelta(days=7)
         return Factura.objects.filter(
-            cliente__creado_por=self,
+            creado_por=self,
             estado='EMITIDA',
+            fecha_expedicion__gte=hoy,
             fecha_expedicion__lte=limite,
-        ).extra(
-            select={'dias': 'DATEDIFF(fecha_operacion, hoy)'},
-        ).filter(dias__gte=0).order_by('dias')[:5]
+        ).order_by('fecha_expedicion')[:5]
 
     @property
     def contratos_vencidos_inminentes(self):
@@ -93,8 +92,9 @@ class Usuario(AbstractUser):
         hoy = timezone.now().date()
         limite = hoy + timedelta(days=30)
         return Contrato.objects.filter(
-            propietario=self,
+            titular=self,
             estado='ACTIVO',
+            fecha_fin__gte=hoy,
             fecha_fin__lte=limite,
         ).order_by('fecha_fin')[:5]
 
@@ -102,16 +102,14 @@ class Usuario(AbstractUser):
     def riesgo_cobro(self):
         """Riesgo de impago basado en historial de cobros."""
         from facturacion.models import Factura
-        from django.db.models import Count, IntegerField
-        from django.db.models.expressions import RawExpression
 
-        # Contar facturas vencidas vs total
-        total = Factura.objects.filter(cliente__creado_por=self).count()
+        # Contar facturas emitidas vs total
+        total = Factura.objects.filter(creado_por=self).count()
         if total == 0:
             return 'Sin datos'
 
         vencidas = Factura.objects.filter(
-            cliente__creado_por=self, estado='EMITIDA'
+            creado_por=self, estado='EMITIDA'
         ).count()
 
         # Ratio simple: % de facturas no pagadas
@@ -127,30 +125,21 @@ class Usuario(AbstractUser):
     def promedio_dias_cobro(self):
         """Promedio de días que tardan los clientes en pagar."""
         from facturacion.models import Factura
-        from django.db.models import Avg, F, ExpressionWrapper
-        from django.db.models.fields import DateField
+        from django.utils import timezone
 
-        # Facturas que pasaron de EMITIDA a PAGA
-        facturas = Factura.objects.filter(
-            cliente__creado_por=self, estado='PAGA'
-        )
+        # Facturas pagadas: estimación de días desde la expedición hasta hoy
+        # (no se guarda la fecha real de pago en el modelo)
+        facturas = Factura.objects.filter(creado_por=self, estado='PAGA')
+        hoy = timezone.now().date()
+        dias = [
+            (hoy - f.fecha_expedicion).days
+            for f in facturas
+            if f.fecha_expedicion
+        ]
 
-        if not facturas.exists():
+        if not dias:
             return 'Sin historial'
-
-        # Calcular días desde expedición hasta... (usamos una estimación)
-        # En un caso real, necesitaríamos la fecha de pago real
-        dias = facturas.annotate(
-            dias_calculados=ExpressionWrapper(
-                F('fecha_expedicion') - Value(timezone.now().date()),
-                output_field=DateField(),
-            )
-        )
-        avg_dias = dias.aggregate(promedio=Avg('dias_calculados'))
-        promedio = avg_dias['promedio']
-        if promedio:
-            return f'{promedio.days} días' if promedio.dias else 'N/A'
-        return 'Sin calcular'
+        return f'{round(sum(dias) / len(dias))} días'
 
 
 # ============================================================

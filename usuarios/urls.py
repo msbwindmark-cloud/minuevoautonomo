@@ -4,6 +4,9 @@ from . import views
 app_name = 'usuarios'
 
 urlpatterns = [
+    # Raíz del sitio
+    path('', views.inicio, name='inicio'),
+
     # Autenticación
     path('login/', views.login_view, name='login'),
     path('logout/', views.logout_view, name='logout'),

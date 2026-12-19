@@ -1,0 +1,157 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Gestión Autónomos{% endblock %} | Gestión Autónomos</title>
+
+    <!-- Tema Bootswatch Materia (Bootstrap 5.3) servido localmente -->
+    <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+
+    {% block extra_header %}{% endblock %}
+
+    <style>
+        body { min-height: 100vh; background-color: #f5f5f5; }
+        #sidebar { min-height: 100vh; }
+        #sidebar .nav-link { color: rgba(255, 255, 255, .75); border-radius: .5rem; }
+        #sidebar .nav-link:hover,
+        #sidebar .nav-link.active { color: #fff; background-color: rgba(255, 255, 255, .12); }
+        .toast-container { z-index: 1100; }
+        main { min-width: 0; }
+        /* Los formularios del proyecto no siempre llevan .form-control */
+        input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="hidden"]),
+        select, textarea {
+            display: block;
+            width: 100%;
+            padding: .375rem .75rem;
+            font-size: 1rem;
+            font-weight: 400;
+            line-height: 1.5;
+            color: var(--bs-body-color);
+            background-color: var(--bs-body-bg);
+            background-clip: padding-box;
+            border: var(--bs-border-width) solid var(--bs-border-color);
+            border-radius: var(--bs-border-radius);
+            transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row flex-nowrap">
+        {% if user.is_authenticated %}
+        <!-- Sidebar (colapsable en móviles) -->
+        <aside class="col-auto col-md-3 col-xl-2 px-0 bg-dark collapse d-md-block show" id="sidebar">
+            <div class="d-flex flex-column p-3 sticky-top" style="top: 0;">
+                <a href="{% url 'usuarios:dashboard' %}" class="d-flex align-items-center mb-3 me-md-auto text-white text-decoration-none">
+                    <i class="bi bi-grid-1x2-fill fs-4 me-2"></i>
+                    <span class="fs-5">Gestión Autónomos</span>
+                </a>
+                <hr class="text-secondary">
+                <ul class="nav nav-pills flex-column mb-auto gap-1">
+                    <li class="nav-item">
+                        <a href="{% url 'usuarios:dashboard' %}" class="nav-link">
+                            <i class="bi bi-speedometer2 me-2"></i> Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'facturacion:lista_facturas' %}" class="nav-link">
+                            <i class="bi bi-receipt me-2"></i> Facturación
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'facturacion:lista_gastos' %}" class="nav-link">
+                            <i class="bi bi-receipt-cutoff me-2"></i> Gastos
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'alquileres:lista_inmuebles' %}" class="nav-link">
+                            <i class="bi bi-building me-2"></i> Alquileres
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'subvenciones:lista_convocatorias' %}" class="nav-link">
+                            <i class="bi bi-award me-2"></i> Subvenciones
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'usuarios:notificaciones' %}" class="nav-link">
+                            <i class="bi bi-bell me-2"></i> Notificaciones
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'usuarios:perfil' %}" class="nav-link">
+                            <i class="bi bi-person-badge me-2"></i> Mi Perfil Fiscal
+                        </a>
+                    </li>
+                </ul>
+                <hr class="text-secondary">
+                <div class="small text-secondary mb-2">
+                    <i class="bi bi-person-circle me-1"></i>
+                    {{ user.get_full_name|default:user.username }}
+                </div>
+                <form method="post" action="{% url 'usuarios:logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-light btn-sm w-100">
+                        <i class="bi bi-box-arrow-left me-1"></i> Cerrar sesión
+                    </button>
+                </form>
+            </div>
+        </aside>
+        {% endif %}
+
+        <!-- Contenido principal -->
+        <main class="col py-3">
+            <nav class="navbar navbar-light bg-white rounded shadow-sm mb-4 px-3">
+                {% if user.is_authenticated %}
+                <button class="btn btn-outline-primary d-md-none me-2" type="button"
+                        data-bs-toggle="collapse" data-bs-target="#sidebar" aria-controls="sidebar"
+                        aria-expanded="false" aria-label="Mostrar menú">
+                    <i class="bi bi-list"></i>
+                </button>
+                {% else %}
+                <a class="navbar-brand" href="{% url 'usuarios:login' %}">
+                    <i class="bi bi-grid-1x2-fill me-2"></i> Gestión Autónomos
+                </a>
+                {% endif %}
+                <span class="navbar-brand mb-0 h5">{% block page_title %}Gestión Autónomos{% endblock %}</span>
+                {% if user.is_authenticated %}
+                <a href="{% url 'usuarios:perfil' %}" class="text-secondary ms-auto" title="Mi perfil">
+                    <i class="bi bi-person-circle fs-5"></i>
+                </a>
+                {% endif %}
+            </nav>
+
+            <div class="container-fluid px-3">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Toasts automáticos de django.contrib.messages -->
+<div class="toast-container position-fixed top-0 end-0 p-3">
+    {% for message in messages %}
+    <div class="toast align-items-center text-white bg-{{ message.tags }} border-0 mb-2"
+         role="alert" aria-live="assertive" aria-atomic="true" data-bs-delay="5000">
+        <div class="d-flex">
+            <div class="toast-body">{{ message }}</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"
+                    aria-label="Cerrar"></button>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'vendor/sweetalert2/sweetalert2.min.js' %}"></script>
+<script src="{% static 'js/alerts.js' %}"></script>
+<script>
+    document.querySelectorAll('.toast').forEach(function (elemento) {
+        new bootstrap.Toast(elemento).show();
+    });
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

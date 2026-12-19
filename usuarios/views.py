@@ -6,7 +6,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
 from django.core.paginator import Paginator
-from django.db.models import Count, Q
+from django.db.models import Count, Q, Sum
 from django.http import JsonResponse, HttpResponseRedirect
 from django.shortcuts import render, redirect, get_object_or_404
 from django.template.loader import render_to_string
@@ -24,10 +24,17 @@ from .forms import CustomUserCreationForm, UserEditForm
 # AUTENTICACIÓN
 # ============================================================
 
+def inicio(request):
+    """Redirige la raíz del sitio según el estado de sesión."""
+    if request.user.is_authenticated:
+        return redirect('usuarios:dashboard')
+    return redirect('usuarios:login')
+
+
 def login_view(request):
     """Vista de login con soporte MFA/Gmail App Password."""
     if request.user.is_authenticated:
-        return redirect('dashboard')
+        return redirect('usuarios:dashboard')
 
     if request.method == 'POST':
         form = AuthenticationForm(request, data=request.POST)
@@ -42,7 +49,7 @@ def login_view(request):
             elif user.tipo_usuario == 'PROPIETARIO':
                 return redirect('alquileres:lista_inmuebles')
             else:
-                return redirect('dashboard')
+                return redirect('usuarios:dashboard')
     else:
         form = AuthenticationForm()
 
@@ -87,21 +94,28 @@ def dashboard(request):
     """Dashboard principal con estadísticas resumidas y predictivas."""
     user = request.user
 
+    # Valores por defecto para cualquier tipo de usuario
+    total_facturas = 0
+    facturas_pagas = 0
+    total_gastos = 0
+    total_contratos = 0
+    contratos_activos = 0
+
     # Estadísticas dependiendo del tipo de usuario
     if user.es_autonomo:
         from facturacion.models import Factura, Gasto
-        total_facturas = Factura.objects.filter(cliente__creado_por=user).count()
+        total_facturas = Factura.objects.filter(creado_por=user).count()
         facturas_pagas = Factura.objects.filter(
-            cliente__creado_por=user, estado='PAGA'
+            creado_por=user, estado='PAGA'
         ).count()
         total_gastos = Gasto.objects.filter(creado_por=user).aggregate(
             total=Sum('base_imponible')
         )['total'] or 0
     elif user.es_propietario:
         from alquileres.models import Contrato
-        total_contratos = Contrato.objects.filter(propietario=user).count()
+        total_contratos = Contrato.objects.filter(titular=user).count()
         contratos_activos = Contrato.objects.filter(
-            propietario=user, estado='ACTIVO'
+            titular=user, estado='ACTIVO'
         ).count()
     else:
         total_facturas = 0
