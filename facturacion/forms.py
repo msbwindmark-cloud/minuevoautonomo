@@ -83,7 +83,7 @@ class FacturaRecurrenteForm(forms.ModelForm):
 
 class ExtractoBancoForm(forms.Form):
     archivo = forms.FileField(
-        label='Extracto bancario (CSV)',
-        widget=forms.ClearableFileInput(attrs={'class': 'form-control', 'accept': '.csv'}),
-        help_text='CSV con columnas: fecha, concepto, importe',
+        label='Extracto bancario (CSV o Excel)',
+        widget=forms.ClearableFileInput(attrs={'class': 'form-control', 'accept': '.csv,.xlsx'}),
+        help_text='Archivo CSV o Excel (.xlsx) con columnas: fecha, concepto, importe',
     )

@@ -1423,20 +1423,36 @@ def conciliacion(request):
     form = ExtractoBancoForm(request.POST or None, request.FILES or None)
     if request.method == 'POST' and form.is_valid():
         archivo = form.cleaned_data['archivo']
-        contenido = archivo.read()
-        texto = None
-        for codificacion in ('utf-8-sig', 'latin-1'):
-            try:
-                texto = contenido.decode(codificacion)
-                break
-            except UnicodeDecodeError:
-                continue
-        if texto is None:
-            messages.error(request, 'No se pudo leer el archivo.')
-        else:
-            muestra = texto[:2000]
-            delimitador = ';' if muestra.count(';') > muestra.count(',') else ','
-            filas = list(csv.reader(io.StringIO(texto), delimiter=delimitador))
+        nombre = (archivo.name or '').lower()
+        filas = []
+        try:
+            if nombre.endswith('.xlsx'):
+                from openpyxl import load_workbook
+                wb = load_workbook(archivo, data_only=True)
+                ws = wb.active
+                for row in ws.iter_rows(values_only=True):
+                    filas.append([("" if v is None else str(v)).strip() for v in row])
+            else:
+                contenido = archivo.read()
+                texto = None
+                for codificacion in ('utf-8-sig', 'latin-1'):
+                    try:
+                        texto = contenido.decode(codificacion)
+                        break
+                    except UnicodeDecodeError:
+                        continue
+                if texto is None:
+                    messages.error(request, 'No se pudo leer el archivo. Usa CSV o Excel (.xlsx).')
+                    filas = None
+                else:
+                    muestra = texto[:2000]
+                    delimitador = ';' if muestra.count(';') > muestra.count(',') else ','
+                    filas = list(csv.reader(io.StringIO(texto), delimiter=delimitador))
+        except Exception as e:
+            messages.error(request, f'No se pudo leer el archivo: {str(e)[:120]}')
+            filas = None
+
+        if filas is not None:
             importados = 0
             for fila in filas:
                 if len(fila) < 2:
@@ -1445,17 +1461,20 @@ def conciliacion(request):
                 importe_fila = None
                 concepto_fila = ''
                 for celda in fila:
+                    celda = '' if celda is None else str(celda).strip()
+                    if not celda:
+                        continue
                     if fecha_fila is None:
                         fecha_fila = _parsear_fecha(celda)
-                    if importe_fila is None:
-                        posible = _a_decimal(celda)
-                        if posible is not None:
-                            importe_fila = posible
+                        if fecha_fila is not None:
                             continue
-                    if fecha_fila is None or _a_decimal(celda) is not None:
+                    posible = _a_decimal(celda)
+                    if importe_fila is None and posible is not None:
+                        importe_fila = posible
                         continue
-                    if len(celda.strip()) > len(concepto_fila):
-                        concepto_fila = celda.strip()
+                    # concepto: el texto más largo que no sea fecha/importe
+                    if fecha_fila is not None and posible is None and len(celda) > len(concepto_fila):
+                        concepto_fila = celda
                 if fecha_fila and importe_fila is not None and concepto_fila:
                     MovimientoBanco.objects.create(
                         fecha=fecha_fila,
@@ -1464,7 +1483,10 @@ def conciliacion(request):
                         creado_por=request.user,
                     )
                     importados += 1
-            messages.success(request, f'Movimientos importados: {importados}.')
+            if importados == 0:
+                messages.warning(request, 'No se han importado movimientos. Revisa que el archivo tenga fecha, concepto e importe.')
+            else:
+                messages.success(request, f'Movimientos importados: {importados}.')
 
     # Auto-conciliar: movimientos con importe positivo que casan con una factura
     sin_casar = MovimientoBanco.objects.filter(

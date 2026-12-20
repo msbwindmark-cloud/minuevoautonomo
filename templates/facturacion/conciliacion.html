@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}Conciliación bancaria{% endblock %}
 {% block page_title %}Conciliación bancaria{% endblock %}
@@ -9,20 +10,64 @@
         <div class="card shadow-sm">
             <div class="card-header bg-light fw-semibold">Importar extracto</div>
             <div class="card-body">
-                <p class="text-muted small">
-                    Sube el CSV de tu banco. La app detecta solo las columnas de
-                    fecha, concepto e importe, y casa cada ingreso con su factura.
+                <p class="text-muted small mb-2">
+                    Sube un CSV o un Excel (.xlsx) de tu banco. La app detecta las columnas de
+                    <strong>fecha</strong>, <strong>concepto</strong> e <strong>importe</strong>
+                    y casa los ingresos con facturas por importe.
                 </p>
-                <form method="post" enctype="multipart/form-data" novalidate>
+
+                <div class="d-flex gap-2 mb-3 flex-wrap">
+                    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#formatoCsv" aria-expanded="false">
+                        <i class="bi bi-eye me-1"></i> Ver formato
+                    </button>
+                    <a class="btn btn-sm btn-outline-success" href="{% static 'ejemplo_extracto_banco.xlsx' %}" download>
+                        <i class="bi bi-download me-1"></i> Ejemplo Excel (.xlsx)
+                    </a>
+                    <a class="btn btn-sm btn-outline-primary" href="{% static 'ejemplo_extracto_banco.csv' %}" download>
+                        <i class="bi bi-download me-1"></i> Ejemplo CSV
+                    </a>
+                </div>
+
+                <div class="collapse mb-3" id="formatoCsv">
+                    <div class="border rounded p-3 bg-light-subtle small">
+                        <div class="fw-semibold mb-2">Formato (CSV o Excel .xlsx)</div>
+                        <div class="mb-2">Columnas necesarias: <code>fecha</code>, <code>concepto</code>, <code>importe</code>.</div>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered mb-2">
+                                <thead class="table-light"><tr><th>fecha</th><th>concepto</th><th>importe</th></tr></thead>
+                                <tbody>
+                                    <tr><td>10/01/2026</td><td>TRANSFERENCIA CLIENTE DEMO 0001</td><td>1272.00</td></tr>
+                                    <tr><td>05/03/2026</td><td>INGRESO FACTURA DEMO 0003</td><td>1710.00</td></tr>
+                                    <tr><td>15/04/2026</td><td>PAGO TARJETA SUPERMERCADO</td><td>-45.90</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="text-muted">
+                            - Fecha: dd/mm/aaaa (también vale aaaa-mm-dd).<br>
+                            - Importe: positivo = ingreso, negativo = gasto. Usa punto o coma decimal.<br>
+                            - El archivo de ejemplo está en: <code>gestion_autonomos/ejemplo_extracto_banco.csv</code>
+                        </div>
+                    </div>
+                </div>
+
+                <form method="post" enctype="multipart/form-data">
                     {% csrf_token %}
+                    {% if form.errors %}
+                    <div class="alert alert-danger py-2 small">
+                        {{ form.errors }}
+                    </div>
+                    {% endif %}
                     <div class="mb-3">
+                        <label class="form-label fw-semibold">{{ form.archivo.label }}</label>
                         {{ form.archivo }}
                         <div class="form-text">{{ form.archivo.help_text }}</div>
+                        {% for error in form.archivo.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
                     </div>
                     <button type="submit" class="btn btn-primary w-100">
-                        <i class="bi bi-upload me-1"></i> Importar y conciliar
+                        <i class="bi bi-upload me-1"></i> Importar extracto
                     </button>
                 </form>
+
                 {% if total_movimientos %}
                 <form method="post" action="{% url 'facturacion:limpiar_movimientos' %}" class="mt-2">
                     {% csrf_token %}
@@ -33,9 +78,10 @@
                 {% endif %}
             </div>
         </div>
+
         {% if conciliados %}
         <div class="alert alert-success mt-3 mb-0">
-            <i class="bi bi-check-circle me-1"></i> {{ conciliados }} movimientos casados con facturas automáticamente.
+            <i class="bi bi-check-circle me-1"></i> {{ conciliados }} movimiento(s) casados con facturas automáticamente.
         </div>
         {% endif %}
     </div>
