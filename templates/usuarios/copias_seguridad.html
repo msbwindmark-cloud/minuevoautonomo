@@ -30,22 +30,22 @@
             </div>
         </div>
 
-                <div class="card shadow-sm mb-4">
+        <div class="card shadow-sm mb-4">
             <div class="card-header bg-light fw-semibold"><i class="bi bi-envelope-paper me-1"></i> Resumen semanal</div>
             <div class="card-body">
-                <p class="text-muted small mb-3">Env?a ahora el resumen semanal (cobrado, pendiente, gastos y vencimientos) a los superusuarios.</p>
+                <p class="text-muted small mb-3">Envía ahora el resumen semanal (cobrado, pendiente, gastos y vencimientos) a los superusuarios.</p>
                 <form method="post" action="{% url 'usuarios:enviar_resumen_semanal' %}">
                     {% csrf_token %}
                     <button type="submit" class="btn btn-outline-primary w-100">
                         <i class="bi bi-send me-1"></i> Enviar resumen semanal ahora
                     </button>
                 </form>
-                <div class="small text-muted mt-2">Tambi?n puedes programarlo con: <code>manage.py resumen_semanal</code></div>
+                <div class="small text-muted mt-2">También puedes programarlo con: <code>manage.py resumen_semanal</code></div>
             </div>
         </div>
 
         <div class="card shadow-sm">
-            <div class="card-header bg-light fw-semibold">A?adir destinatario</div>
+            <div class="card-header bg-light fw-semibold">Añadir destinatario</div>
             <div class="card-body">
                 <form method="post" class="d-flex gap-2">
                     {% csrf_token %}
@@ -58,10 +58,34 @@
     </div>
 
     <div class="col-lg-7">
+        <div class="card shadow-sm mb-3">
+            <div class="card-body">
+                <form method="get" class="row g-2 align-items-end js-busqueda-ajax" data-ajax-target="#tabla-destinatarios">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold small text-muted mb-1">Buscar</label>
+                        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Email...">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold small text-muted mb-1">Estado</label>
+                        <select name="activo" class="form-select">
+                            <option value="">Todos</option>
+                            <option value="1" {% if activo == '1' %}selected{% endif %}>Activos</option>
+                            <option value="0" {% if activo == '0' %}selected{% endif %}>Inactivos</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-limpiar>Limpiar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div id="tabla-destinatarios">
         <div class="card shadow-sm">
             <div class="card-header bg-light fw-semibold d-flex justify-content-between">
                 <span>Destinatarios de la copia</span>
-                <span class="text-muted small">{{ destinatarios|length }} en la lista</span>
+                <span class="badge bg-dark">{{ total }}</span>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -97,11 +121,27 @@
                             </td>
                         </tr>
                         {% empty %}
-                        <tr><td colspan="4" class="text-center text-muted py-4">No hay destinatarios todavía.</td></tr>
+                        <tr><td colspan="4" class="text-center text-muted py-4">No hay destinatarios.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
+            {% if destinatarios.has_other_pages %}
+            <div class="card-footer">
+                <nav>
+                    <ul class="pagination pagination-sm justify-content-center mb-0">
+                        {% if destinatarios.has_previous %}
+                        <li class="page-item"><a class="page-link" href="?q={{ q }}&activo={{ activo }}&page={{ destinatarios.previous_page_number }}">Anterior</a></li>
+                        {% endif %}
+                        <li class="page-item disabled"><span class="page-link">Página {{ destinatarios.number }} de {{ destinatarios.paginator.num_pages }}</span></li>
+                        {% if destinatarios.has_next %}
+                        <li class="page-item"><a class="page-link" href="?q={{ q }}&activo={{ activo }}&page={{ destinatarios.next_page_number }}">Siguiente</a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% endif %}
+        </div>
         </div>
 
         <div class="alert alert-info mt-4 mb-0">

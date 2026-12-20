@@ -80,7 +80,7 @@
         {% if user.is_authenticated %}
         <!-- Sidebar (colapsable en móviles) -->
         <aside class="col-auto col-md-3 col-xl-2 px-0 bg-dark collapse d-md-block show" id="sidebar">
-            <div class="d-flex flex-column p-3 sticky-top" style="top: 0;">
+            <div class="d-flex flex-column p-3 sticky-top" id="sidebar-inner" style="top: 0; max-height: 100vh; overflow-y: auto;">
                 <a href="{% url 'usuarios:dashboard' %}" class="d-flex align-items-center mb-3 me-md-auto text-white text-decoration-none">
                     <i class="bi bi-grid-1x2-fill fs-4 me-2"></i>
                     <span class="fs-5">Gestión Autónomos</span>
@@ -321,6 +321,49 @@
         if (btn) btn.addEventListener('click', function () {
             aplicar(document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark');
         });
+    })();
+
+    // Sidebar: marcar enlace activo y preservar scroll
+    (function () {
+        var sidebar = document.getElementById('sidebar-inner');
+        var path = window.location.pathname;
+        var links = document.querySelectorAll('#sidebar .nav-link[href]');
+        var mejor = null;
+        var mejorLen = -1;
+        links.forEach(function (a) {
+            try {
+                var p = new URL(a.href, window.location.origin).pathname;
+                if (!p || p === '/') return;
+                if (path === p || path.startsWith(p)) {
+                    if (p.length > mejorLen) { mejor = a; mejorLen = p.length; }
+                }
+            } catch (e) {}
+        });
+        // Caso especial dashboard exacto
+        if (!mejor) {
+            links.forEach(function (a) {
+                try {
+                    var p = new URL(a.href, window.location.origin).pathname;
+                    if (path === p) { mejor = a; }
+                } catch (e) {}
+            });
+        }
+        if (mejor) {
+            links.forEach(function (a) { a.classList.remove('active'); });
+            mejor.classList.add('active');
+        }
+        if (sidebar) {
+            var guardado = localStorage.getItem('sidebarScroll');
+            if (guardado !== null) { sidebar.scrollTop = parseInt(guardado, 10) || 0; }
+            sidebar.addEventListener('scroll', function () {
+                localStorage.setItem('sidebarScroll', String(sidebar.scrollTop));
+            });
+            document.querySelectorAll('#sidebar .nav-link[href]').forEach(function (a) {
+                a.addEventListener('click', function () {
+                    localStorage.setItem('sidebarScroll', String(sidebar.scrollTop));
+                });
+            });
+        }
     })();
 document.querySelectorAll('form.js-busqueda-ajax').forEach(function (formulario) {
         const selector = formulario.dataset.ajaxTarget;

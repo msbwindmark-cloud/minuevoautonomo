@@ -482,11 +482,25 @@ def copias_seguridad(request):
             messages.success(request, f'Destinatario {email_borrado} eliminado.')
         return redirect('usuarios:copias_seguridad')
 
-    destinatarios = DestinatarioCopia.objects.all()
+    qs = DestinatarioCopia.objects.all()
+    q = (request.GET.get('q') or '').strip()
+    activo = request.GET.get('activo', '')
+    if q:
+        qs = qs.filter(email__icontains=q)
+    if activo == '1':
+        qs = qs.filter(activo=True)
+    elif activo == '0':
+        qs = qs.filter(activo=False)
+    qs = qs.order_by('-creado_en')
+    paginator = Paginator(qs, 10)
+    destinatarios = paginator.get_page(request.GET.get('page'))
     ultima = AuditLog.objects.filter(modelo_afectado='CopiaSeguridad').first()
     return render(request, 'usuarios/copias_seguridad.html', {
         'destinatarios': destinatarios,
         'ultima': ultima,
+        'q': q,
+        'activo': activo,
+        'total': paginator.count,
     })
 
 
