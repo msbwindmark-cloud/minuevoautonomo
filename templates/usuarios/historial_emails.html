@@ -6,7 +6,7 @@
 {% block content %}
 <div class="card shadow-sm mb-3">
     <div class="card-body">
-        <form method="get" class="row g-2 align-items-end">
+        <form method="get" class="row g-2 align-items-end js-busqueda-ajax" data-ajax-target="#tabla-emails">
             <div class="col-md-5">
                 <label class="form-label fw-bold small text-muted mb-1">Buscar</label>
                 <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Destinatario, asunto o error...">
@@ -22,12 +22,13 @@
             </div>
             <div class="col-md-4">
                 <button type="submit" class="btn btn-primary">Filtrar</button>
-                <a href="{% url 'usuarios:historial_emails' %}" class="btn btn-secondary">Limpiar</a>
+                <button type="button" class="btn btn-secondary" data-limpiar>Limpiar</button>
             </div>
         </form>
     </div>
 </div>
 
+<div id="tabla-emails">
 <div class="card shadow-sm">
     <div class="card-header bg-light fw-semibold"><i class="bi bi-envelope-check me-1"></i> Emails enviados</div>
     <div class="table-responsive">
@@ -79,5 +80,6 @@
         </nav>
     </div>
     {% endif %}
+</div>
 </div>
 {% endblock %}
