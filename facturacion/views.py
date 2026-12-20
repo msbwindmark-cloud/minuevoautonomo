@@ -1677,51 +1677,58 @@ def libro_iva_csv(request):
 @login_required
 @rol_requerido('AUTONOMO')
 def calendario_fiscal(request):
-    """Calendario de obligaciones fiscales con días restantes."""
     hoy = timezone.now().date()
+    q = (request.GET.get('q') or '').strip().lower()
+    anio_filtro = request.GET.get('anio', '')
+
     eventos = []
-    for anio in (hoy.year, hoy.year + 1):
+    anios = (hoy.year - 1, hoy.year, hoy.year + 1)
+    for anio in anios:
         for trimestre in range(1, 5):
             mes_limite = trimestre * 3 + 1
             if mes_limite > 12:
                 fecha_limite = date(anio + 1, 1, 20)
             else:
                 fecha_limite = date(anio, mes_limite, 20)
-            eventos.append({
-                'fecha': fecha_limite,
-                'titulo': f'IVA e IRPF del T{trimestre} de {anio}',
-                'modelo': '303 / 130',
-            })
-            eventos.append({
-                'fecha': fecha_limite,
-                'titulo': f'Retenciones del T{trimestre} de {anio}',
-                'modelo': '111 / 115',
-            })
-        eventos.append({
-            'fecha': date(anio, 1, 30),
-            'titulo': f'Resumen anual de retenciones ({anio - 1})',
-            'modelo': '190',
-        })
-        eventos.append({
-            'fecha': date(anio, 1, 30),
-            'titulo': f'Resumen anual de IVA ({anio - 1})',
-            'modelo': '390',
-        })
+            eventos.append({'fecha': fecha_limite, 'titulo': f'IVA e IRPF del T{trimestre} de {anio}', 'modelo': '303 / 130', 'anio': anio})
+            eventos.append({'fecha': fecha_limite, 'titulo': f'Retenciones del T{trimestre} de {anio}', 'modelo': '111 / 115', 'anio': anio})
+        eventos.append({'fecha': date(anio, 1, 30), 'titulo': f'Resumen anual de retenciones ({anio - 1})', 'modelo': '190', 'anio': anio})
+        eventos.append({'fecha': date(anio, 1, 30), 'titulo': f'Resumen anual de IVA ({anio - 1})', 'modelo': '390', 'anio': anio})
 
-    eventos = [e for e in eventos if e['fecha'] >= hoy]
     eventos.sort(key=lambda e: e['fecha'])
     for evento in eventos:
         evento['dias'] = (evento['fecha'] - hoy).days
-        if evento['dias'] <= 10:
+        if evento['dias'] < 0:
+            evento['urgencia'] = 'secondary'
+        elif evento['dias'] <= 10:
             evento['urgencia'] = 'danger'
         elif evento['dias'] <= 30:
             evento['urgencia'] = 'warning'
         else:
             evento['urgencia'] = 'success'
 
-    proximos = eventos[:4]
+    proximos = [e for e in eventos if e['dias'] >= 0][:4]
+
+    filtrados = [e for e in eventos if e['dias'] >= -30]
+    if anio_filtro:
+        try:
+            filtrados = [e for e in filtrados if e['fecha'].year == int(anio_filtro)]
+        except ValueError:
+            pass
+    if q:
+        filtrados = [e for e in filtrados if q in e['titulo'].lower() or q in e['modelo'].lower() or q in e['fecha'].strftime('%d/%m/%Y')]
+
+    paginator = Paginator(filtrados, 10)
+    pagina = paginator.get_page(request.GET.get('page'))
+
+    anios_disponibles = sorted({e['fecha'].year for e in eventos})
     return render(request, 'facturacion/calendario_fiscal.html', {
         'hoy': hoy,
-        'eventos': eventos[:16],
+        'eventos': pagina,
         'proximos': proximos,
+        'q': request.GET.get('q', ''),
+        'anio_filtro': anio_filtro,
+        'anios_disponibles': anios_disponibles,
+        'total': paginator.count,
     })
+

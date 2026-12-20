@@ -29,8 +29,35 @@
     {% endfor %}
 </div>
 
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label fw-bold small text-muted mb-1">Buscar</label>
+                <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Modelo, obligación, fecha...">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold small text-muted mb-1">Año</label>
+                <select name="anio" class="form-select">
+                    <option value="">Todos</option>
+                    {% for a in anios_disponibles %}
+                    <option value="{{ a }}" {% if anio_filtro == a|stringformat:'s' %}selected{% endif %}>{{ a }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary">Filtrar</button>
+                <a href="{% url 'facturacion:calendario_fiscal' %}" class="btn btn-secondary">Limpiar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="card shadow-sm">
-    <div class="card-header bg-light fw-semibold">Próximas obligaciones</div>
+    <div class="card-header bg-light fw-semibold d-flex justify-content-between">
+        <span>Obligaciones fiscales</span>
+        <span class="badge bg-dark">{{ total }}</span>
+    </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
@@ -43,18 +70,35 @@
             </thead>
             <tbody>
                 {% for evento in eventos %}
-                <tr>
+                <tr class="{% if evento.dias < 0 %}table-light text-muted{% endif %}">
                     <td>{{ evento.fecha|date:"d/m/Y" }}</td>
                     <td><span class="badge bg-{{ evento.urgencia }}">{{ evento.modelo }}</span></td>
                     <td>{{ evento.titulo }}</td>
-                    <td class="text-end {% if evento.dias <= 10 %}text-danger fw-bold{% endif %}">{{ evento.dias }}</td>
+                    <td class="text-end {% if evento.dias >= 0 and evento.dias <= 10 %}text-danger fw-bold{% endif %}">
+                        {% if evento.dias < 0 %}Pasado{% elif evento.dias == 0 %}Hoy{% else %}{{ evento.dias }}{% endif %}
+                    </td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="4" class="text-center text-muted py-4">Sin obligaciones próximas.</td></tr>
+                <tr><td colspan="4" class="text-center text-muted py-4">Sin obligaciones para el filtro seleccionado.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+    {% if eventos.has_other_pages %}
+    <div class="card-footer">
+        <nav>
+            <ul class="pagination pagination-sm justify-content-center mb-0">
+                {% if eventos.has_previous %}
+                <li class="page-item"><a class="page-link" href="?q={{ q }}&anio={{ anio_filtro }}&page={{ eventos.previous_page_number }}">Anterior</a></li>
+                {% endif %}
+                <li class="page-item disabled"><span class="page-link">Página {{ eventos.number }} de {{ eventos.paginator.num_pages }}</span></li>
+                {% if eventos.has_next %}
+                <li class="page-item"><a class="page-link" href="?q={{ q }}&anio={{ anio_filtro }}&page={{ eventos.next_page_number }}">Siguiente</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
 </div>
 
 <div class="alert alert-info mt-4 mb-0">

@@ -239,9 +239,9 @@
                 {% if user.is_authenticated %}
                 <div class="ms-auto d-flex align-items-center gap-2">
                     <form method="get" action="{% url 'usuarios:buscar_global' %}" class="d-none d-md-flex" role="search">
-                        <div class="input-group input-group-sm">
+                        <div class="input-group input-group-sm flex-nowrap" style="width: 240px;">
                             <input type="text" name="q" class="form-control" placeholder="Buscar en todo..." value="{{ request.GET.q|default:'' }}">
-                            <button class="btn btn-outline-primary" type="submit" title="Buscar"><i class="bi bi-search"></i></button>
+                            <button class="btn btn-primary px-3" type="submit" title="Buscar"><i class="bi bi-search"></i></button>
                         </div>
                     </form>
                     <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-tema" title="Cambiar tema">
