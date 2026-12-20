@@ -789,3 +789,108 @@ def permisos_roles(request):
     paginator = Paginator(matriz, 10)
     pagina = paginator.get_page(request.GET.get('page'))
     return render(request, 'usuarios/permisos_roles.html', {'matriz': pagina, 'q': request.GET.get('q','').strip(), 'total': paginator.count})
+
+
+@login_required
+def ayuda_pdf(request):
+    """Descarga un PDF con la guía de uso de la aplicación."""
+    from io import BytesIO
+    from django.http import HttpResponse
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib import colors
+    from reportlab.lib.units import cm
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, ListFlowable, ListItem, KeepTogether
+
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=A4, leftMargin=2*cm, rightMargin=2*cm, topMargin=2*cm, bottomMargin=2*cm)
+    styles = getSampleStyleSheet()
+    styles.add(ParagraphStyle(name='Titulo', parent=styles['Title'], fontSize=18, leading=22, spaceAfter=12, textColor=colors.HexColor('#1f4e79')))
+    styles.add(ParagraphStyle(name='Seccion', parent=styles['Heading2'], fontSize=12, leading=14, spaceBefore=8, spaceAfter=6, textColor=colors.HexColor('#1f4e79')))
+    styles.add(ParagraphStyle(name='Texto', parent=styles['Normal'], fontSize=9, leading=12, spaceAfter=4))
+    styles.add(ParagraphStyle(name='Peq', parent=styles['Normal'], fontSize=8, leading=10, spaceAfter=2, textColor=colors.HexColor('#444444')))
+
+    story = []
+    story.append(Paragraph('Guía de uso - Gestión Autónomos', styles['Titulo']))
+    story.append(Paragraph('Este documento explica de forma sencilla cómo funciona la aplicación y para qué sirve cada sección.', styles['Texto']))
+    story.append(Spacer(1, 0.2*cm))
+
+    secciones = [
+        ('1. Acceso y usuarios', [
+            'Iniciar sesión: puedes entrar con tu usuario o con tu email y tu contraseña.',
+            '¿Has olvidado tu contraseña?: te envía un enlace por email para crear una nueva.',
+            'Solicitar alta: un usuario nuevo puede enviar una solicitud; el superusuario la aprueba y se le envía un enlace para poner su contraseña.',
+            'Mi Perfil Fiscal: revisa y completa tus datos fiscales (nombre, NIF, dirección, IRPF, IVA, etc.).',
+            'Roles: AUTONOMO, PROPIETARIO y SUPERUSUARIO. El superusuario gestiona usuarios y opciones de administración.',
+        ]),
+        ('2. Dashboard', [
+            'Muestra un resumen: facturas, gastos, ingresos, impuestos estimados y avisos.',
+            'Incluye gráficos y vencimientos próximos para tener una visión rápida del negocio.',
+        ]),
+        ('3. Facturación', [
+            'Facturas: crear, editar, ver detalle, marcar pagada/emitida y eliminar (pasa a papelera).',
+            'El número de factura se genera automáticamente.',
+            'Puedes registrar pagos por factura, duplicar una factura y exportar listados.',
+            'Presupuestos: se pueden crear como presupuesto y convertir en factura.',
+            'Facturas recurrentes: plantillas que generan facturas automáticamente según la periodicidad (mensual/trimestral/anual). “Generar pendientes ahora” crea las que estén activas y vencidas.',
+        ]),
+        ('4. Gastos y clientes', [
+            'Gastos: registra gastos con proveedor, fecha, categoría, base e IVA.',
+            'Clientes: ficha con datos del cliente y su historial (facturas asociadas).',
+            'Ambos tienen búsqueda, filtros y paginación en los listados.',
+        ]),
+        ('5. Alquileres', [
+            'Inmuebles: alta y gestión de propiedades.',
+            'Contratos: vinculan inmueble e inquilino, con fechas y renta. Avisan de vencimientos.',
+            'Al eliminar, pasan a la papelera (se pueden restaurar).',
+        ]),
+        ('6. Subvenciones', [
+            'Convocatorias: registro de ayudas/subvenciones con organismo, plazo y estado.',
+            'Sirve para controlar fechas límite y documentación.',
+            'Al eliminar, pasan a la papelera.',
+        ]),
+        ('7. Herramientas fiscales', [
+            'Estimador fiscal: calcula una estimación de impuestos según ingresos/gastos.',
+            'Cashflow 90 días: previsión de cobros y pagos próximos.',
+            'Libro registro IVA: resumen de IVA repercutido/soportado por trimestre y exportación.',
+            'Calendario fiscal: fechas importantes y obligaciones.',
+            'Conciliación bancaria: importa extracto CSV o Excel (.xlsx) y casa movimientos con facturas.',
+        ]),
+        ('8. Notificaciones y búsqueda', [
+            'Notificaciones: avisos de facturas vencidas/por vencer, contratos y convocatorias. Se pueden marcar como leídas.',
+            'Búsqueda global: busca en facturas, clientes, gastos, inmuebles, contratos y convocatorias desde un solo sitio.',
+        ]),
+        ('9. Papelera', [
+            'Los elementos borrados no desaparecen al instante: van a la papelera.',
+            'Restaurar: devuelve el elemento a su listado.',
+            'Eliminar definitivamente: borra el registro de forma permanente.',
+        ]),
+        ('10. Administración (solo superusuario)', [
+            'Copias de seguridad: envío de copia de la base de datos por email y destinatarios.',
+            'Auditoría: registro de acciones realizadas en la aplicación.',
+            'Solicitudes de alta: aprobar o rechazar solicitudes de nuevos usuarios.',
+            'Historial de emails: registro de correos enviados por la aplicación.',
+            'Permisos y roles: matriz informativa de permisos.',
+            '2FA por email (opcional): código de verificación al iniciar sesión.',
+        ]),
+        ('11. Consejos generales', [
+            'Los listados tienen búsqueda/filtros y paginación para trabajar con muchos registros.',
+            'Los importes se muestran con 2 decimales.',
+            'Si una pantalla no se actualiza tras un cambio, recarga con Ctrl+F5.',
+        ]),
+    ]
+
+    for titulo, puntos in secciones:
+        story.append(Paragraph(titulo, styles['Seccion']))
+        items = [ListItem(Paragraph(punto, styles['Texto']), leftIndent=10) for punto in puntos]
+        story.append(ListFlowable(items, bulletType='bullet', leftIndent=6, bulletFontSize=6))
+        story.append(Spacer(1, 0.1*cm))
+
+    story.append(Spacer(1, 0.3*cm))
+    story.append(Paragraph('Gestión Autónomos - Documento generado desde la aplicación.', styles['Peq']))
+
+    doc.build(story)
+    buffer.seek(0)
+    response = HttpResponse(buffer.getvalue(), content_type='application/pdf')
+    response['Content-Disposition'] = 'attachment; filename="guia_uso_gestion_autonomos.pdf"'
+    return response

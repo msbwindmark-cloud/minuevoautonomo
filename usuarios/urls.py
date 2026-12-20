@@ -49,6 +49,7 @@ urlpatterns = [
     path('auditoria/', views.auditoria, name='auditoria'),
     path('historial-emails/', views.historial_emails, name='historial_emails'),
     path('permisos-roles/', views.permisos_roles, name='permisos_roles'),
+    path('ayuda/pdf/', views.ayuda_pdf, name='ayuda_pdf'),
     path('buscar/', views.buscar_global, name='buscar_global'),
 
     # Solicitudes de alta
