@@ -45,7 +45,7 @@
                         <div class="text-muted">
                             - Fecha: dd/mm/aaaa (también vale aaaa-mm-dd).<br>
                             - Importe: positivo = ingreso, negativo = gasto. Usa punto o coma decimal.<br>
-                            - El archivo de ejemplo está en: <code>gestion_autonomos/ejemplo_extracto_banco.csv</code>
+                            - Ejemplos en la carpeta: <code>ejemplo_extracto_banco.xlsx</code> y <code>ejemplo_extracto_banco.csv</code>
                         </div>
                     </div>
                 </div>
@@ -53,9 +53,7 @@
                 <form method="post" enctype="multipart/form-data">
                     {% csrf_token %}
                     {% if form.errors %}
-                    <div class="alert alert-danger py-2 small">
-                        {{ form.errors }}
-                    </div>
+                    <div class="alert alert-danger py-2 small">{{ form.errors }}</div>
                     {% endif %}
                     <div class="mb-3">
                         <label class="form-label fw-semibold">{{ form.archivo.label }}</label>
@@ -87,10 +85,33 @@
     </div>
 
     <div class="col-lg-8">
+        <div class="card shadow-sm mb-3">
+            <div class="card-body">
+                <form method="get" class="row g-2 align-items-end">
+                    <div class="col-md-5">
+                        <label class="form-label fw-bold small text-muted mb-1">Buscar</label>
+                        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Concepto o importe...">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold small text-muted mb-1">Estado</label>
+                        <select name="estado" class="form-select">
+                            <option value="">Todos</option>
+                            <option value="casado" {% if estado == 'casado' %}selected{% endif %}>Casados</option>
+                            <option value="sin_casar" {% if estado == 'sin_casar' %}selected{% endif %}>Sin casar</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <button type="submit" class="btn btn-primary">Filtrar</button>
+                        <a href="{% url 'facturacion:conciliacion' %}" class="btn btn-secondary">Limpiar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
         <div class="card shadow-sm">
             <div class="card-header bg-light fw-semibold d-flex justify-content-between">
                 <span>Movimientos importados</span>
-                <span class="text-muted small">{{ total_movimientos }} en total</span>
+                <span class="text-muted small">{{ filtrados }} mostrados / {{ total_movimientos }} en total</span>
             </div>
             <div class="table-responsive">
                 <table class="table table-sm table-hover align-middle mb-0">
@@ -117,11 +138,26 @@
                             </td>
                         </tr>
                         {% empty %}
-                        <tr><td colspan="4" class="text-center text-muted py-4">Sube un extracto CSV para empezar.</td></tr>
+                        <tr><td colspan="4" class="text-center text-muted py-4">No hay movimientos para mostrar.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
+            {% if movimientos.has_other_pages %}
+            <div class="card-footer">
+                <nav>
+                    <ul class="pagination pagination-sm justify-content-center mb-0">
+                        {% if movimientos.has_previous %}
+                        <li class="page-item"><a class="page-link" href="?q={{ q }}&estado={{ estado }}&page={{ movimientos.previous_page_number }}">Anterior</a></li>
+                        {% endif %}
+                        <li class="page-item disabled"><span class="page-link">Página {{ movimientos.number }} de {{ movimientos.paginator.num_pages }}</span></li>
+                        {% if movimientos.has_next %}
+                        <li class="page-item"><a class="page-link" href="?q={{ q }}&estado={{ estado }}&page={{ movimientos.next_page_number }}">Siguiente</a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% endif %}
         </div>
     </div>
 </div>

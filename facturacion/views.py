@@ -1502,12 +1502,34 @@ def conciliacion(request):
             movimiento.save(update_fields=['factura'])
             conciliados += 1
 
-    movimientos = MovimientoBanco.objects.filter(creado_por=request.user).select_related('factura')
+    qs = MovimientoBanco.objects.filter(creado_por=request.user).select_related('factura')
+    q = (request.GET.get('q') or '').strip()
+    estado = request.GET.get('estado', '')
+    if q:
+        condiciones = Q(concepto__icontains=q)
+        try:
+            from decimal import Decimal as D
+            condiciones |= Q(importe=D(q.replace(',', '.')))
+        except Exception:
+            pass
+        qs = qs.filter(condiciones)
+    if estado == 'casado':
+        qs = qs.filter(factura__isnull=False)
+    elif estado == 'sin_casar':
+        qs = qs.filter(factura__isnull=True)
+
+    total_movimientos = MovimientoBanco.objects.filter(creado_por=request.user).count()
+    paginator = Paginator(qs, 10)
+    movimientos = paginator.get_page(request.GET.get('page'))
+
     return render(request, 'facturacion/conciliacion.html', {
         'form': form,
-        'movimientos': movimientos[:100],
+        'movimientos': movimientos,
         'conciliados': conciliados,
-        'total_movimientos': movimientos.count(),
+        'total_movimientos': total_movimientos,
+        'q': q,
+        'estado': estado,
+        'filtrados': paginator.count,
     })
 
 
