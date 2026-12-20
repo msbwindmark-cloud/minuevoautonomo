@@ -28,6 +28,13 @@
                     <dt class="col-5">Ciudad</dt><dd class="col-7">{{ cliente.ciudad|default:"—" }}</dd>
                     <dt class="col-5">Dirección</dt><dd class="col-7">{{ cliente.direccion|default:"—" }}</dd>
                 </dl>
+                {% if qr_cliente %}
+                <hr>
+                <div class="text-center">
+                    <img src="{{ qr_cliente }}" alt="QR contacto {{ cliente.nombre }}" style="width:150px;height:150px;" class="border rounded p-1 bg-white">
+                    <div class="small text-muted mt-1">QR de contacto del cliente</div>
+                </div>
+                {% endif %}
             </div>
         </div>
     </div>

@@ -75,6 +75,8 @@ def detalle_cliente(request, pk):
     total_facturado = sum((f.total for f in facturas.exclude(estado__in=['BORRADOR', 'ANULADA'])), Decimal('0.00'))
     total_pendiente = sum((f.total for f in facturas.filter(estado='EMITIDA')), Decimal('0.00'))
     total_cobrado = sum((f.total for f in facturas.filter(estado='PAGA')), Decimal('0.00'))
+    from .qr_utils import qr_cliente
+    qr = qr_cliente(cliente)
     return render(request, 'facturacion/detalle_cliente.html', {
         'cliente': cliente,
         'facturas': facturas[:20],
@@ -82,6 +84,7 @@ def detalle_cliente(request, pk):
         'total_pendiente': total_pendiente,
         'total_cobrado': total_cobrado,
         'num_facturas': facturas.count(),
+        'qr_cliente': qr,
     })
 
 
@@ -300,9 +303,12 @@ def detalle_factura(request, pk):
     pagos = factura.pagos.all()
     total_pagado = sum((p.importe for p in pagos), Decimal('0'))
     pendiente = factura.total - total_pagado
+    from .qr_utils import qr_factura
+    qr = qr_factura(factura, request.build_absolute_uri())
     return render(request, 'facturacion/detalle_factura.html', {
         'factura': factura, 'lineas': lineas, 'pagos': pagos,
         'total_pagado': total_pagado, 'pendiente_pago': pendiente,
+        'qr_factura': qr,
     })
 
 

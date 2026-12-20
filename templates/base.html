@@ -103,6 +103,11 @@
                         </a>
                     </li>
                     <li class="nav-item">
+                        <a href="{% url 'facturacion:lista_clientes' %}" class="nav-link">
+                            <i class="bi bi-people me-2"></i> Clientes
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a href="{% url 'alquileres:lista_inmuebles' %}" class="nav-link">
                             <i class="bi bi-building me-2"></i> Alquileres
                         </a>
@@ -441,7 +446,7 @@ document.querySelectorAll('form.js-busqueda-ajax').forEach(function (formulario)
           <li><strong>Facturas recurrentes:</strong> plantillas que generan facturas por periodicidad. \u201cGenerar pendientes ahora\u201d crea las activas y vencidas.</li>
         </ul>
         <h6 class="fw-bold mt-3">4. Gastos y clientes</h6>
-        <ul><li><strong>Gastos:</strong> proveedor, fecha, categor\u00eda, base e IVA.</li><li><strong>Clientes:</strong> ficha con datos e historial de facturas.</li></ul>
+        <ul><li><strong>Gastos:</strong> proveedor, fecha, categor\u00eda, base e IVA.</li><li><strong>Clientes:</strong> ficha con datos e historial de facturas, con QR de contacto.</li></ul>
         <h6 class="fw-bold mt-3">5. Alquileres</h6>
         <ul><li><strong>Inmuebles</strong> y <strong>contratos</strong> (inquilino, fechas, renta y vencimientos).</li></ul>
         <h6 class="fw-bold mt-3">6. Subvenciones</h6>

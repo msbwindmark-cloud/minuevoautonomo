@@ -831,12 +831,13 @@ def ayuda_pdf(request):
             'Facturas: crear, editar, ver detalle, marcar pagada/emitida y eliminar (pasa a papelera).',
             'El número de factura se genera automáticamente.',
             'Puedes registrar pagos por factura, duplicar una factura y exportar listados.',
+            'Cada factura incluye un c?digo QR (en el detalle y en el PDF) con los datos/enlace de la factura.',
             'Presupuestos: se pueden crear como presupuesto y convertir en factura.',
             'Facturas recurrentes: plantillas que generan facturas automáticamente según la periodicidad (mensual/trimestral/anual). “Generar pendientes ahora” crea las que estén activas y vencidas.',
         ]),
         ('4. Gastos y clientes', [
             'Gastos: registra gastos con proveedor, fecha, categoría, base e IVA.',
-            'Clientes: ficha con datos del cliente y su historial (facturas asociadas).',
+            'Clientes: ficha con datos del cliente y su historial (facturas asociadas). La ficha incluye un QR de contacto (vCard).',
             'Ambos tienen búsqueda, filtros y paginación en los listados.',
         ]),
         ('5. Alquileres', [

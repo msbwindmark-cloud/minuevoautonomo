@@ -95,3 +95,8 @@ Registro cronológico de todo lo hecho en el proyecto. Actualizarlo con cada cam
 - 2FA por email opcional para superusuario (c?digo OTP, /verificar-otp/).
 - Permisos por rol (decorador) aplicados a acciones sensibles de facturaci?n/alquileres/subvenciones + pantalla matriz /permisos-roles/.
 
+
+## 2026-12 (mejoras)
+- Bot?n Ayuda visible para todos los usuarios: modal con gu?a y descarga de PDF.
+- QR en ficha de cliente (vCard contacto) y en detalle de factura (datos/enlace); el PDF de factura ya inclu?a QR de verificaci?n.
+- Papelera: b?squeda AJAX y paginaci?n; explicaci?n de funcionamiento.
