@@ -184,7 +184,7 @@ class Command(BaseCommand):
 
 ### Añadir más destinatarios
 - Desde `/copias-seguridad/`, o
-- Desde `/admin/` → Destinatarios de copia (registrados en `usuarios/admin.py`).
+- Desde `/admin/` ? Destinatarios de copia (registrados en `usuarios/admin.py`).
 
 ---
 

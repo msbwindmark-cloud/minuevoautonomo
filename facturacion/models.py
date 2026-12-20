@@ -405,7 +405,7 @@ class FacturaRecurrente(models.Model):
         ordering = ['proxima_emision']
 
     def __str__(self):
-        return f'{self.concepto} → {self.cliente.nombre} ({self.periodicidad})'
+        return f'{self.concepto} ? {self.cliente.nombre} ({self.periodicidad})'
 
     def siguiente_fecha(self, desde=None):
         """Calcula la siguiente fecha de emisión tras generar una factura."""

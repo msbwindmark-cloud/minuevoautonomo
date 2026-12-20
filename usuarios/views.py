@@ -780,7 +780,12 @@ def permisos_roles(request):
         ('Facturaci?n (listados, detalle, crear/editar/borrar/exportar)', 'AUTONOMO / SUPER'),
         ('Alquileres (listados, detalle, crear/editar/borrar)', 'PROPIETARIO / SUPER'),
         ('Subvenciones (crear/editar/borrar)', 'AUTONOMO / PROPIETARIO / SUPER'),
-        ('Copias de seguridad, auditor?a, solicitudes, historial emails, permisos', 'SUPER'),
+        ('Copias de seguridad, auditoría, solicitudes, historial emails, permisos', 'SUPER'),
         ('2FA por email (opcional)', 'SUPER (activable en perfil)'),
     ]
-    return render(request, 'usuarios/permisos_roles.html', {'matriz': matriz})
+    q = (request.GET.get('q') or '').strip().lower()
+    if q:
+        matriz = [m for m in matriz if q in m[0].lower() or q in m[1].lower()]
+    paginator = Paginator(matriz, 10)
+    pagina = paginator.get_page(request.GET.get('page'))
+    return render(request, 'usuarios/permisos_roles.html', {'matriz': pagina, 'q': request.GET.get('q','').strip(), 'total': paginator.count})

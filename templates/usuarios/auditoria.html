@@ -49,7 +49,7 @@
                     <th>Modelo</th>
                     <th>ID</th>
                     <th>Campo</th>
-                    <th>Antes → Después</th>
+                    <th>Antes ? Después</th>
                 </tr>
             </thead>
             <tbody>
@@ -68,7 +68,7 @@
                     <td class="small">
                         {% if registro.campo_cambiado %}
                         <span class="text-danger">{{ registro.valor_anterior|truncatechars:30 }}</span>
-                        →
+                        ?
                         <span class="text-success">{{ registro.valor_nuevo|truncatechars:30 }}</span>
                         {% else %}
                         {{ registro.valor_nuevo|truncatechars:60|default:"—" }}

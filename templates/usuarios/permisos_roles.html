@@ -4,20 +4,58 @@
 {% block page_title %}Permisos y roles{% endblock %}
 
 {% block content %}
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end js-busqueda-ajax" data-ajax-target="#tabla-permisos">
+            <div class="col-md-8">
+                <label class="form-label fw-bold small text-muted mb-1">Buscar</label>
+                <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Módulo, acción o rol...">
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary">Filtrar</button>
+                <button type="button" class="btn btn-secondary" data-limpiar>Limpiar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="tabla-permisos">
 <div class="card shadow-sm">
-    <div class="card-header bg-light fw-semibold"><i class="bi bi-shield-lock me-1"></i> Matriz de permisos</div>
+    <div class="card-header bg-light fw-semibold d-flex justify-content-between">
+        <span><i class="bi bi-shield-lock me-1"></i> Matriz de permisos</span>
+        <span class="badge bg-dark">{{ total }}</span>
+    </div>
     <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
             <thead class="table-light"><tr><th>Módulo / acción</th><th>Roles permitidos</th></tr></thead>
             <tbody>
                 {% for modulo, roles in matriz %}
                 <tr><td>{{ modulo }}</td><td><span class="badge bg-primary">{{ roles }}</span></td></tr>
+                {% empty %}
+                <tr><td colspan="2" class="text-center text-muted py-4">No hay resultados.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
-    <div class="card-body small text-muted">
-        El superusuario siempre tiene acceso. Los roles se asignan en el perfil/administración de usuarios.
+    {% if matriz.has_other_pages %}
+    <div class="card-footer">
+        <nav>
+            <ul class="pagination pagination-sm justify-content-center mb-0">
+                {% if matriz.has_previous %}
+                <li class="page-item"><a class="page-link" href="?q={{ q }}&page={{ matriz.previous_page_number }}">Anterior</a></li>
+                {% endif %}
+                <li class="page-item disabled"><span class="page-link">Página {{ matriz.number }} de {{ matriz.paginator.num_pages }}</span></li>
+                {% if matriz.has_next %}
+                <li class="page-item"><a class="page-link" href="?q={{ q }}&page={{ matriz.next_page_number }}">Siguiente</a></li>
+                {% endif %}
+            </ul>
+        </nav>
     </div>
+    {% endif %}
+    <div class="card-body small text-muted border-top">
+        El superusuario siempre tiene acceso. Los roles se asignan en el perfil/administración de usuarios.
+        <br>Esta página es solo informativa; los permisos se gestionan desde el código/perfil de usuario (y el superusuario desde el panel admin).
+    </div>
+</div>
 </div>
 {% endblock %}
