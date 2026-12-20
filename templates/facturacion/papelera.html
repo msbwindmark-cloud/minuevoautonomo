@@ -4,7 +4,30 @@
 {% block page_title %}Papelera{% endblock %}
 
 {% block content %}
-<p class="text-muted">Aquí van las facturas y gastos borrados. Puedes restaurarlos o eliminarlos definitivamente.</p>
+<div class="alert alert-info small">
+    <i class="bi bi-info-circle me-1"></i>
+    <strong>¿Cómo funciona la papelera?</strong>
+    Cuando borras una factura, gasto, cliente, inmueble, contrato o convocatoria, no se elimina al momento: pasa aquí (borrado lógico).
+    Puedes <strong>Restaurar</strong> para devolverlo a su listado, o <strong>Eliminar</strong> para borrarlo definitivamente (esta acción no se puede deshacer).
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end js-busqueda-ajax" data-ajax-target="#tabla-papelera">
+            <div class="col-md-8">
+                <label class="form-label fw-bold small text-muted mb-1">Buscar en papelera</label>
+                <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Nombre, número, proveedor, título...">
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary">Filtrar</button>
+                <button type="button" class="btn btn-secondary" data-limpiar>Limpiar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="tabla-papelera">
+<p class="text-muted small mb-3">Resultados: {{ total }}</p>
 
 <div class="card shadow-sm mb-4">
     <div class="card-header bg-light fw-semibold"><i class="bi bi-receipt me-1"></i> Facturas en papelera</div>
@@ -29,9 +52,16 @@
             </tbody>
         </table>
     </div>
+    {% if facturas.has_other_pages %}
+    <div class="card-footer"><nav><ul class="pagination pagination-sm justify-content-center mb-0">
+        {% if facturas.has_previous %}<li class="page-item"><a class="page-link" href="?q={{ q }}&page_facturas={{ facturas.previous_page_number }}">Anterior</a></li>{% endif %}
+        <li class="page-item disabled"><span class="page-link">Página {{ facturas.number }} de {{ facturas.paginator.num_pages }}</span></li>
+        {% if facturas.has_next %}<li class="page-item"><a class="page-link" href="?q={{ q }}&page_facturas={{ facturas.next_page_number }}">Siguiente</a></li>{% endif %}
+    </ul></nav></div>
+    {% endif %}
 </div>
 
-<div class="card shadow-sm">
+<div class="card shadow-sm mb-4">
     <div class="card-header bg-light fw-semibold"><i class="bi bi-wallet2 me-1"></i> Gastos en papelera</div>
     <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
@@ -54,9 +84,16 @@
             </tbody>
         </table>
     </div>
+    {% if gastos.has_other_pages %}
+    <div class="card-footer"><nav><ul class="pagination pagination-sm justify-content-center mb-0">
+        {% if gastos.has_previous %}<li class="page-item"><a class="page-link" href="?q={{ q }}&page_gastos={{ gastos.previous_page_number }}">Anterior</a></li>{% endif %}
+        <li class="page-item disabled"><span class="page-link">Página {{ gastos.number }} de {{ gastos.paginator.num_pages }}</span></li>
+        {% if gastos.has_next %}<li class="page-item"><a class="page-link" href="?q={{ q }}&page_gastos={{ gastos.next_page_number }}">Siguiente</a></li>{% endif %}
+    </ul></nav></div>
+    {% endif %}
 </div>
 
-<div class="card shadow-sm mt-4">
+<div class="card shadow-sm mb-4">
     <div class="card-header bg-light fw-semibold"><i class="bi bi-people me-1"></i> Clientes en papelera</div>
     <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
@@ -66,10 +103,10 @@
                 <tr>
                     <td>{{ c.nombre }}</td>
                     <td>{{ c.nif_cif }}</td>
-                    <td>{{ c.borrado_en|date:"d/m/Y H:i"|default:"?" }}</td>
+                    <td>{{ c.borrado_en|date:"d/m/Y H:i"|default:"—" }}</td>
                     <td class="text-end">
                         <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="tipo" value="cliente"><input type="hidden" name="pk" value="{{ c.pk }}"><input type="hidden" name="accion" value="restaurar"><button class="btn btn-sm btn-outline-success">Restaurar</button></form>
-                        <form method="post" class="d-inline ms-1">{% csrf_token %}<input type="hidden" name="tipo" value="cliente"><input type="hidden" name="pk" value="{{ c.pk }}"><input type="hidden" name="accion" value="eliminar"><button class="btn btn-sm btn-outline-danger" data-confirm="?Eliminar definitivamente este cliente?">Eliminar</button></form>
+                        <form method="post" class="d-inline ms-1">{% csrf_token %}<input type="hidden" name="tipo" value="cliente"><input type="hidden" name="pk" value="{{ c.pk }}"><input type="hidden" name="accion" value="eliminar"><button class="btn btn-sm btn-outline-danger" data-confirm="¿Eliminar definitivamente este cliente?">Eliminar</button></form>
                     </td>
                 </tr>
                 {% empty %}
@@ -78,29 +115,43 @@
             </tbody>
         </table>
     </div>
+    {% if clientes.has_other_pages %}
+    <div class="card-footer"><nav><ul class="pagination pagination-sm justify-content-center mb-0">
+        {% if clientes.has_previous %}<li class="page-item"><a class="page-link" href="?q={{ q }}&page_clientes={{ clientes.previous_page_number }}">Anterior</a></li>{% endif %}
+        <li class="page-item disabled"><span class="page-link">Página {{ clientes.number }} de {{ clientes.paginator.num_pages }}</span></li>
+        {% if clientes.has_next %}<li class="page-item"><a class="page-link" href="?q={{ q }}&page_clientes={{ clientes.next_page_number }}">Siguiente</a></li>{% endif %}
+    </ul></nav></div>
+    {% endif %}
 </div>
 
-<div class="card shadow-sm mt-4">
+<div class="card shadow-sm mb-4">
     <div class="card-header bg-light fw-semibold"><i class="bi bi-building me-1"></i> Inmuebles en papelera</div>
     <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
-            <thead class="table-light"><tr><th>T?tulo</th><th>Direcci?n</th><th>Borrado</th><th class="text-end">Acciones</th></tr></thead>
+            <thead class="table-light"><tr><th>Título</th><th>Dirección</th><th>Borrado</th><th class="text-end">Acciones</th></tr></thead>
             <tbody>
                 {% for i in inmuebles %}
                 <tr>
-                    <td>{{ i.titulo }}</td><td>{{ i.direccion }}</td><td>{{ i.borrado_en|date:"d/m/Y H:i"|default:"?" }}</td>
+                    <td>{{ i.titulo }}</td><td>{{ i.direccion }}</td><td>{{ i.borrado_en|date:"d/m/Y H:i"|default:"—" }}</td>
                     <td class="text-end">
                         <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="tipo" value="inmueble"><input type="hidden" name="pk" value="{{ i.pk }}"><input type="hidden" name="accion" value="restaurar"><button class="btn btn-sm btn-outline-success">Restaurar</button></form>
-                        <form method="post" class="d-inline ms-1">{% csrf_token %}<input type="hidden" name="tipo" value="inmueble"><input type="hidden" name="pk" value="{{ i.pk }}"><input type="hidden" name="accion" value="eliminar"><button class="btn btn-sm btn-outline-danger" data-confirm="?Eliminar definitivamente?">Eliminar</button></form>
+                        <form method="post" class="d-inline ms-1">{% csrf_token %}<input type="hidden" name="tipo" value="inmueble"><input type="hidden" name="pk" value="{{ i.pk }}"><input type="hidden" name="accion" value="eliminar"><button class="btn btn-sm btn-outline-danger" data-confirm="¿Eliminar definitivamente este inmueble?">Eliminar</button></form>
                     </td>
                 </tr>
                 {% empty %}<tr><td colspan="4" class="text-center text-muted py-3">No hay inmuebles en la papelera.</td></tr>{% endfor %}
             </tbody>
         </table>
     </div>
+    {% if inmuebles.has_other_pages %}
+    <div class="card-footer"><nav><ul class="pagination pagination-sm justify-content-center mb-0">
+        {% if inmuebles.has_previous %}<li class="page-item"><a class="page-link" href="?q={{ q }}&page_inmuebles={{ inmuebles.previous_page_number }}">Anterior</a></li>{% endif %}
+        <li class="page-item disabled"><span class="page-link">Página {{ inmuebles.number }} de {{ inmuebles.paginator.num_pages }}</span></li>
+        {% if inmuebles.has_next %}<li class="page-item"><a class="page-link" href="?q={{ q }}&page_inmuebles={{ inmuebles.next_page_number }}">Siguiente</a></li>{% endif %}
+    </ul></nav></div>
+    {% endif %}
 </div>
 
-<div class="card shadow-sm mt-4">
+<div class="card shadow-sm mb-4">
     <div class="card-header bg-light fw-semibold"><i class="bi bi-file-text me-1"></i> Contratos en papelera</div>
     <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
@@ -108,35 +159,50 @@
             <tbody>
                 {% for c in contratos %}
                 <tr>
-                    <td>#{{ c.pk }}</td><td>{{ c.inmueble.titulo }}</td><td>{{ c.borrado_en|date:"d/m/Y H:i"|default:"?" }}</td>
+                    <td>#{{ c.pk }}</td><td>{{ c.inmueble.titulo }}</td><td>{{ c.borrado_en|date:"d/m/Y H:i"|default:"—" }}</td>
                     <td class="text-end">
                         <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="tipo" value="contrato"><input type="hidden" name="pk" value="{{ c.pk }}"><input type="hidden" name="accion" value="restaurar"><button class="btn btn-sm btn-outline-success">Restaurar</button></form>
-                        <form method="post" class="d-inline ms-1">{% csrf_token %}<input type="hidden" name="tipo" value="contrato"><input type="hidden" name="pk" value="{{ c.pk }}"><input type="hidden" name="accion" value="eliminar"><button class="btn btn-sm btn-outline-danger" data-confirm="?Eliminar definitivamente?">Eliminar</button></form>
+                        <form method="post" class="d-inline ms-1">{% csrf_token %}<input type="hidden" name="tipo" value="contrato"><input type="hidden" name="pk" value="{{ c.pk }}"><input type="hidden" name="accion" value="eliminar"><button class="btn btn-sm btn-outline-danger" data-confirm="¿Eliminar definitivamente este contrato?">Eliminar</button></form>
                     </td>
                 </tr>
                 {% empty %}<tr><td colspan="4" class="text-center text-muted py-3">No hay contratos en la papelera.</td></tr>{% endfor %}
             </tbody>
         </table>
     </div>
+    {% if contratos.has_other_pages %}
+    <div class="card-footer"><nav><ul class="pagination pagination-sm justify-content-center mb-0">
+        {% if contratos.has_previous %}<li class="page-item"><a class="page-link" href="?q={{ q }}&page_contratos={{ contratos.previous_page_number }}">Anterior</a></li>{% endif %}
+        <li class="page-item disabled"><span class="page-link">Página {{ contratos.number }} de {{ contratos.paginator.num_pages }}</span></li>
+        {% if contratos.has_next %}<li class="page-item"><a class="page-link" href="?q={{ q }}&page_contratos={{ contratos.next_page_number }}">Siguiente</a></li>{% endif %}
+    </ul></nav></div>
+    {% endif %}
 </div>
 
-<div class="card shadow-sm mt-4">
+<div class="card shadow-sm mb-4">
     <div class="card-header bg-light fw-semibold"><i class="bi bi-award me-1"></i> Convocatorias en papelera</div>
     <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
-            <thead class="table-light"><tr><th>T?tulo</th><th>Organismo</th><th>Borrado</th><th class="text-end">Acciones</th></tr></thead>
+            <thead class="table-light"><tr><th>Título</th><th>Organismo</th><th>Borrado</th><th class="text-end">Acciones</th></tr></thead>
             <tbody>
                 {% for c in convocatorias %}
                 <tr>
-                    <td>{{ c.titulo }}</td><td>{{ c.entidad_Convocante }}</td><td>{{ c.borrado_en|date:"d/m/Y H:i"|default:"?" }}</td>
+                    <td>{{ c.titulo }}</td><td>{{ c.entidad_Convocante }}</td><td>{{ c.borrado_en|date:"d/m/Y H:i"|default:"—" }}</td>
                     <td class="text-end">
                         <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="tipo" value="convocatoria"><input type="hidden" name="pk" value="{{ c.pk }}"><input type="hidden" name="accion" value="restaurar"><button class="btn btn-sm btn-outline-success">Restaurar</button></form>
-                        <form method="post" class="d-inline ms-1">{% csrf_token %}<input type="hidden" name="tipo" value="convocatoria"><input type="hidden" name="pk" value="{{ c.pk }}"><input type="hidden" name="accion" value="eliminar"><button class="btn btn-sm btn-outline-danger" data-confirm="?Eliminar definitivamente?">Eliminar</button></form>
+                        <form method="post" class="d-inline ms-1">{% csrf_token %}<input type="hidden" name="tipo" value="convocatoria"><input type="hidden" name="pk" value="{{ c.pk }}"><input type="hidden" name="accion" value="eliminar"><button class="btn btn-sm btn-outline-danger" data-confirm="¿Eliminar definitivamente esta convocatoria?">Eliminar</button></form>
                     </td>
                 </tr>
                 {% empty %}<tr><td colspan="4" class="text-center text-muted py-3">No hay convocatorias en la papelera.</td></tr>{% endfor %}
             </tbody>
         </table>
     </div>
+    {% if convocatorias.has_other_pages %}
+    <div class="card-footer"><nav><ul class="pagination pagination-sm justify-content-center mb-0">
+        {% if convocatorias.has_previous %}<li class="page-item"><a class="page-link" href="?q={{ q }}&page_convocatorias={{ convocatorias.previous_page_number }}">Anterior</a></li>{% endif %}
+        <li class="page-item disabled"><span class="page-link">Página {{ convocatorias.number }} de {{ convocatorias.paginator.num_pages }}</span></li>
+        {% if convocatorias.has_next %}<li class="page-item"><a class="page-link" href="?q={{ q }}&page_convocatorias={{ convocatorias.next_page_number }}">Siguiente</a></li>{% endif %}
+    </ul></nav></div>
+    {% endif %}
+</div>
 </div>
 {% endblock %}

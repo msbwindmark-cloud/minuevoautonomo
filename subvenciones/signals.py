@@ -37,7 +37,7 @@ def auditlog_convocatoria_pre_save(sender, instance, **kwargs):
                 if viejo != nuevo:
                     valor_ant = str(viejo) if viejo is not None else 'NULL'
                     valor_nue = str(nuevo) if nuevo is not None else 'NULL'
-                    user = get_current_user() or instance.creado_por
+                    user = get_current_user()
                     AuditLog.objects.create(
                         usuario=user,
                         modelo_afectado='Convocatoria',
@@ -70,7 +70,7 @@ def auditlog_convocatoria_post_save(sender, instance, created, **kwargs):
 @receiver(pre_delete, sender=Convocatoria)
 def auditlog_convocatoria_pre_delete(sender, instance, **kwargs):
     """Pre-delete para Convocatoria."""
-    user = get_current_user() or instance.creado_por
+    user = get_current_user()
     valor_ant = f"{instance.titulo} - {instance.entidad_Convocante}"
     AuditLog.objects.create(
         usuario=user,

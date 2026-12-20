@@ -578,15 +578,34 @@ def papelera(request):
 
     from alquileres.models import Inmueble, Contrato
     from subvenciones.models import Convocatoria
-    facturas = Factura.objects.filter(borrado=True).select_related('cliente').order_by('-borrado_en')
-    gastos = Gasto.objects.filter(borrado=True).order_by('-borrado_en')
-    clientes = Cliente.objects.filter(borrado=True).order_by('-borrado_en')
-    inmuebles = Inmueble.objects.filter(borrado=True).order_by('-borrado_en')
-    contratos = Contrato.objects.filter(borrado=True).select_related('inmueble').order_by('-borrado_en')
-    convocatorias = Convocatoria.objects.filter(borrado=True).order_by('-borrado_en')
+    q = (request.GET.get('q') or '').strip()
+
+    facturas_qs = Factura.objects.filter(borrado=True).select_related('cliente').order_by('-borrado_en')
+    gastos_qs = Gasto.objects.filter(borrado=True).order_by('-borrado_en')
+    clientes_qs = Cliente.objects.filter(borrado=True).order_by('-borrado_en')
+    inmuebles_qs = Inmueble.objects.filter(borrado=True).order_by('-borrado_en')
+    contratos_qs = Contrato.objects.filter(borrado=True).select_related('inmueble').order_by('-borrado_en')
+    convocatorias_qs = Convocatoria.objects.filter(borrado=True).order_by('-borrado_en')
+    if q:
+        facturas_qs = facturas_qs.filter(Q(numero__icontains=q) | Q(cliente__nombre__icontains=q))
+        gastos_qs = gastos_qs.filter(Q(proveedor__icontains=q) | Q(categoria__icontains=q))
+        clientes_qs = clientes_qs.filter(Q(nombre__icontains=q) | Q(nif_cif__icontains=q))
+        inmuebles_qs = inmuebles_qs.filter(Q(titulo__icontains=q) | Q(direccion__icontains=q))
+        contratos_qs = contratos_qs.filter(Q(inmueble__titulo__icontains=q) | Q(inquilino__nombre__icontains=q))
+        convocatorias_qs = convocatorias_qs.filter(Q(titulo__icontains=q) | Q(entidad_Convocante__icontains=q))
+
+    facturas = Paginator(facturas_qs, 5).get_page(request.GET.get('page_facturas'))
+    gastos = Paginator(gastos_qs, 5).get_page(request.GET.get('page_gastos'))
+    clientes = Paginator(clientes_qs, 5).get_page(request.GET.get('page_clientes'))
+    inmuebles = Paginator(inmuebles_qs, 5).get_page(request.GET.get('page_inmuebles'))
+    contratos = Paginator(contratos_qs, 5).get_page(request.GET.get('page_contratos'))
+    convocatorias = Paginator(convocatorias_qs, 5).get_page(request.GET.get('page_convocatorias'))
+
     return render(request, 'facturacion/papelera.html', {
         'facturas': facturas, 'gastos': gastos, 'clientes': clientes,
         'inmuebles': inmuebles, 'contratos': contratos, 'convocatorias': convocatorias,
+        'q': q,
+        'total': facturas_qs.count() + gastos_qs.count() + clientes_qs.count() + inmuebles_qs.count() + contratos_qs.count() + convocatorias_qs.count(),
     })
 
 
