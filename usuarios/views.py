@@ -777,7 +777,7 @@ def permisos_roles(request):
         messages.error(request, 'Solo un superusuario puede ver esta p?gina.')
         return redirect('usuarios:dashboard')
     matriz = [
-        ('Facturaci?n (listados, detalle, crear/editar/borrar/exportar)', 'AUTONOMO / SUPER'),
+        ('Facturación (listados, detalle, crear/editar/borrar/exportar)', 'AUTONOMO / SUPER'),
         ('Alquileres (listados, detalle, crear/editar/borrar)', 'PROPIETARIO / SUPER'),
         ('Subvenciones (crear/editar/borrar)', 'AUTONOMO / PROPIETARIO / SUPER'),
         ('Copias de seguridad, auditoría, solicitudes, historial emails, permisos', 'SUPER'),
