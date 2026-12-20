@@ -587,12 +587,47 @@ def auditoria(request):
     if accion:
         registros = registros.filter(accion=accion)
     if texto:
-        registros = registros.filter(
+        filtros = (
             Q(usuario__username__icontains=texto)
             | Q(campo_cambiado__icontains=texto)
             | Q(valor_nuevo__icontains=texto)
             | Q(valor_anterior__icontains=texto)
+            | Q(modelo_afectado__icontains=texto)
+            | Q(accion__icontains=texto)
         )
+        registros_filtrados = registros.filter(filtros)
+        if registros_filtrados.exists():
+            registros = registros_filtrados
+        else:
+            import re
+            m_hora = re.match(r'^(\d{1,2}):(\d{2})(?::(\d{2}))?$', texto.strip())
+            m_fecha = re.match(r'^(\d{1,2})/(\d{1,2})/(\d{4})$', texto.strip())
+            m_fecha_hora = re.match(r'^(\d{1,2})/(\d{1,2})/(\d{4})\s+(\d{1,2}):(\d{2})$', texto.strip())
+            ids = None
+            if m_hora or m_fecha or m_fecha_hora:
+                candidatos = list(registros.values_list('id', 'fecha_hora')[:5000])
+                ids = []
+                for rid, fh in candidatos:
+                    if not fh:
+                        continue
+                    local = timezone.localtime(fh)
+                    if m_fecha_hora:
+                        dd, mo, yy, hh, mm = m_fecha_hora.groups()
+                        patron = f"{int(dd):02d}/{int(mo):02d}/{yy} {int(hh):02d}:{mm}"
+                        if local.strftime('%d/%m/%Y %H:%M') == patron:
+                            ids.append(rid)
+                    elif m_fecha:
+                        dd, mo, yy = m_fecha.groups()
+                        if local.strftime('%d/%m/%Y') == f"{int(dd):02d}/{int(mo):02d}/{yy}":
+                            ids.append(rid)
+                    elif m_hora:
+                        hh, mm = m_hora.group(1), m_hora.group(2)
+                        if local.strftime('%H:%M').startswith(f"{int(hh):02d}:{mm}"):
+                            ids.append(rid)
+            if ids is not None:
+                registros = registros.filter(id__in=ids)
+            else:
+                registros = registros_filtrados
 
     paginator = Paginator(registros, 25)
     pagina = paginator.get_page(request.GET.get('page'))

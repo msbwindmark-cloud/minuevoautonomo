@@ -6,10 +6,10 @@
 {% block content %}
 <div class="card shadow-sm mb-4">
     <div class="card-body">
-        <form method="get" class="row g-2 align-items-end">
+        <form method="get" class="row g-2 align-items-end js-busqueda-ajax" data-ajax-target="#tabla-auditoria">
             <div class="col-12 col-md-4">
                 <label class="form-label fw-bold small text-muted mb-1">Buscar</label>
-                <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Usuario, campo o valor…">
+                <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Usuario, campo o valor...">
             </div>
             <div class="col-6 col-md-3">
                 <label class="form-label fw-bold small text-muted mb-1">Modelo</label>
@@ -29,13 +29,15 @@
                     {% endfor %}
                 </select>
             </div>
-            <div class="col-12 col-md-2">
+            <div class="col-12 col-md-2 d-flex gap-2">
                 <button type="submit" class="btn btn-primary w-100">Filtrar</button>
+                <button type="button" class="btn btn-secondary" data-limpiar>Limpiar</button>
             </div>
         </form>
     </div>
 </div>
 
+<div id="tabla-auditoria">
 <div class="card shadow-sm">
     <div class="table-responsive">
         <table class="table table-sm table-hover align-middle mb-0">
@@ -94,4 +96,5 @@
     </ul>
 </nav>
 {% endif %}
+</div>
 {% endblock %}
