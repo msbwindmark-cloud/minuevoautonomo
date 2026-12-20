@@ -21,7 +21,7 @@
 
 <div class="card shadow-sm mb-3">
     <div class="card-body">
-        <form method="get" class="row g-2 align-items-end">
+        <form method="get" class="row g-2 align-items-end js-busqueda-ajax" data-ajax-target="#tabla-recurrentes">
             <div class="col-md-4">
                 <label class="form-label fw-bold small text-muted mb-1">Buscar</label>
                 <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Concepto o cliente...">
@@ -45,12 +45,13 @@
             </div>
             <div class="col-md-3">
                 <button type="submit" class="btn btn-primary">Filtrar</button>
-                <a href="{% url 'facturacion:lista_recurrentes' %}" class="btn btn-secondary">Limpiar</a>
+                <button type="button" class="btn btn-secondary" data-limpiar>Limpiar</button>
             </div>
         </form>
     </div>
 </div>
 
+<div id="tabla-recurrentes">
 <div class="card shadow-sm">
     <div class="card-header bg-light fw-semibold d-flex justify-content-between">
         <span>Plantillas recurrentes</span>
@@ -113,5 +114,6 @@
         </nav>
     </div>
     {% endif %}
+</div>
 </div>
 {% endblock %}

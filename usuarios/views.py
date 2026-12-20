@@ -6,6 +6,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
 from django.core.paginator import Paginator
+from django.db.models import Q
 from django.db.models import Count, Q, Sum
 from django.http import JsonResponse, HttpResponseRedirect
 from django.shortcuts import render, redirect, get_object_or_404
@@ -652,9 +653,8 @@ def solicitar_alta(request):
 
 @login_required
 def solicitudes_alta(request):
-    """Revisión de solicitudes de alta (solo superusuario)."""
+    """Revision de solicitudes de alta (solo superusuario)."""
     from django.conf import settings
-
     from .models import SolicitudAlta
 
     if not request.user.es_superusuario:
@@ -678,7 +678,7 @@ def solicitudes_alta(request):
                 first_name=solicitud.nombre,
                 last_name=solicitud.apellidos,
             )
-            usuario.set_unusable_password()  # fijará contraseña por el flujo de reset
+            usuario.set_unusable_password()
             usuario.save()
             from django.contrib.auth.forms import PasswordResetForm
             try:
@@ -700,11 +700,27 @@ def solicitudes_alta(request):
         solicitud.save()
         return redirect('usuarios:solicitudes_alta')
 
+    qs = SolicitudAlta.objects.all()
+    q = (request.GET.get('q') or '').strip()
+    estado = request.GET.get('estado', 'PENDIENTE')
+    if q:
+        qs = qs.filter(
+            Q(nombre__icontains=q) | Q(apellidos__icontains=q) |
+            Q(email__icontains=q) | Q(telefono__icontains=q) | Q(mensaje__icontains=q)
+        )
+    if estado:
+        qs = qs.filter(estado=estado)
+    qs = qs.order_by('-creado_en')
+    paginator = Paginator(qs, 10)
+    solicitudes = paginator.get_page(request.GET.get('page'))
     return render(request, 'usuarios/solicitudes_alta.html', {
-        'pendientes': SolicitudAlta.objects.filter(estado='PENDIENTE'),
-        'revisadas': SolicitudAlta.objects.exclude(estado='PENDIENTE')[:20],
+        'solicitudes': solicitudes,
+        'q': q,
+        'estado': estado,
+        'estados': SolicitudAlta._meta.get_field('estado').choices,
+        'total': paginator.count,
+        'pendientes_count': SolicitudAlta.objects.filter(estado='PENDIENTE').count(),
     })
-
 
 @login_required
 def permisos_roles(request):
