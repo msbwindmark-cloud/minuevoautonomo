@@ -414,5 +414,63 @@ document.querySelectorAll('form.js-busqueda-ajax').forEach(function (formulario)
     });
 </script>
 {% block extra_js %}{% endblock %}
+
+{% if user.is_authenticated %}
+<div class="modal fade" id="modalAyuda" tabindex="-1" aria-labelledby="modalAyudaLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalAyudaLabel"><i class="bi bi-question-circle me-2"></i>Ayuda: c\u00f3mo funciona la aplicaci\u00f3n</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted">Gu\u00eda r\u00e1pida para no perderte. Puedes descargar esta misma explicaci\u00f3n en PDF.</p>
+        <h6 class="fw-bold mt-3">1. Acceso y usuarios</h6>
+        <ul>
+          <li>Entra con tu usuario o email y contrase\u00f1a.</li>
+          <li><strong>\u00bfHas olvidado tu contrase\u00f1a?</strong> Recibes un enlace por email para crear una nueva.</li>
+          <li><strong>Solicitar alta:</strong> un usuario nuevo env\u00eda su solicitud y el superusuario la aprueba.</li>
+          <li><strong>Mi Perfil Fiscal:</strong> completa tus datos fiscales (NIF, direcci\u00f3n, IRPF, IVA\u2026).</li>
+        </ul>
+        <h6 class="fw-bold mt-3">2. Dashboard</h6>
+        <ul><li>Resumen de facturas, gastos, ingresos, impuestos estimados y avisos.</li><li>Gr\u00e1ficos y vencimientos pr\u00f3ximos.</li></ul>
+        <h6 class="fw-bold mt-3">3. Facturaci\u00f3n</h6>
+        <ul>
+          <li>Crea/edita facturas (el n\u00famero se genera autom\u00e1tico), registra pagos, duplica o exporta.</li>
+          <li><strong>Presupuestos:</strong> se crean como presupuesto y se pueden convertir en factura.</li>
+          <li><strong>Facturas recurrentes:</strong> plantillas que generan facturas por periodicidad. \u201cGenerar pendientes ahora\u201d crea las activas y vencidas.</li>
+        </ul>
+        <h6 class="fw-bold mt-3">4. Gastos y clientes</h6>
+        <ul><li><strong>Gastos:</strong> proveedor, fecha, categor\u00eda, base e IVA.</li><li><strong>Clientes:</strong> ficha con datos e historial de facturas.</li></ul>
+        <h6 class="fw-bold mt-3">5. Alquileres</h6>
+        <ul><li><strong>Inmuebles</strong> y <strong>contratos</strong> (inquilino, fechas, renta y vencimientos).</li></ul>
+        <h6 class="fw-bold mt-3">6. Subvenciones</h6>
+        <ul><li>Convocatorias/ayudas con organismo, plazo y estado para controlar fechas l\u00edmite.</li></ul>
+        <h6 class="fw-bold mt-3">7. Herramientas fiscales</h6>
+        <ul>
+          <li><strong>Estimador fiscal:</strong> estimaci\u00f3n de impuestos.</li>
+          <li><strong>Cashflow 90 d\u00edas:</strong> previsi\u00f3n de cobros/pagos.</li>
+          <li><strong>Libro registro IVA:</strong> IVA repercutido/soportado por trimestre.</li>
+          <li><strong>Calendario fiscal:</strong> obligaciones y fechas.</li>
+          <li><strong>Conciliaci\u00f3n bancaria:</strong> importa extracto CSV o Excel (.xlsx) y casa movimientos con facturas.</li>
+        </ul>
+        <h6 class="fw-bold mt-3">8. Notificaciones y b\u00fasqueda</h6>
+        <ul><li><strong>Notificaciones:</strong> avisos de vencimientos; se pueden marcar como le\u00eddas.</li><li><strong>B\u00fasqueda global:</strong> busca en toda la app desde un \u00fanico sitio.</li></ul>
+        <h6 class="fw-bold mt-3">9. Papelera</h6>
+        <ul><li>Lo borrado va a la papelera (no se pierde al instante).</li><li>Puedes <strong>restaurar</strong> o <strong>eliminar definitivamente</strong>.</li></ul>
+        <h6 class="fw-bold mt-3">10. Administraci\u00f3n (solo superusuario)</h6>
+        <ul><li>Copias de seguridad, auditor\u00eda, solicitudes de alta, historial de emails, permisos y 2FA.</li></ul>
+        <div class="alert alert-light border small mb-0"><i class="bi bi-lightbulb me-1"></i> Consejo: los listados tienen b\u00fasqueda/filtros y paginaci\u00f3n. Si algo no se actualiza, recarga con <strong>Ctrl+F5</strong>.</div>
+      </div>
+      <div class="modal-footer">
+        <a href="{% url 'usuarios:ayuda_pdf' %}" class="btn btn-primary">
+          <i class="bi bi-file-earmark-pdf me-1"></i> Descargar gu\u00eda en PDF
+        </a>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
 </body>
 </html>
