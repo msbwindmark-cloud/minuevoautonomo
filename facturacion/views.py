@@ -1587,10 +1587,29 @@ def generar_facturas_recurrentes(usuario=None, hoy=None):
 @login_required
 @rol_requerido('AUTONOMO')
 def lista_recurrentes(request):
-    """Listado de plantillas de facturación recurrente."""
-    recurrentes = FacturaRecurrente.objects.filter(creado_por=request.user)
-    return render(request, 'facturacion/lista_recurrentes.html', {'recurrentes': recurrentes})
-
+    qs = FacturaRecurrente.objects.filter(creado_por=request.user).select_related('cliente')
+    q = (request.GET.get('q') or '').strip()
+    periodicidad = request.GET.get('periodicidad', '')
+    activa = request.GET.get('activa', '')
+    if q:
+        qs = qs.filter(Q(concepto__icontains=q) | Q(cliente__nombre__icontains=q))
+    if periodicidad:
+        qs = qs.filter(periodicidad=periodicidad)
+    if activa == '1':
+        qs = qs.filter(activa=True)
+    elif activa == '0':
+        qs = qs.filter(activa=False)
+    qs = qs.order_by('-proxima_emision')
+    paginator = Paginator(qs, 10)
+    recurrentes = paginator.get_page(request.GET.get('page'))
+    return render(request, 'facturacion/lista_recurrentes.html', {
+        'recurrentes': recurrentes,
+        'q': q,
+        'periodicidad': periodicidad,
+        'activa': activa,
+        'periodicidades': FacturaRecurrente._meta.get_field('periodicidad').choices,
+        'total': paginator.count,
+    })
 
 @login_required
 def crear_recurrente(request):

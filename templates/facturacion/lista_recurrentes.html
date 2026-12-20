@@ -4,22 +4,58 @@
 {% block page_title %}Facturas recurrentes{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <h5 class="mb-0">Plantillas que se facturan solas</h5>
     <div class="d-flex gap-2">
         <form method="post" action="{% url 'facturacion:generar_recurrentes_ahora' %}">
             {% csrf_token %}
-            <button type="submit" class="btn btn-outline-success">
+            <button type="submit" class="btn btn-outline-success btn-sm">
                 <i class="bi bi-lightning-charge me-1"></i> Generar pendientes ahora
             </button>
         </form>
-        <a href="{% url 'facturacion:crear_recurrente' %}" class="btn btn-primary">
+        <a href="{% url 'facturacion:crear_recurrente' %}" class="btn btn-primary btn-sm">
             <i class="bi bi-plus-lg me-1"></i> Nueva plantilla
         </a>
     </div>
 </div>
 
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label fw-bold small text-muted mb-1">Buscar</label>
+                <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Concepto o cliente...">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold small text-muted mb-1">Periodicidad</label>
+                <select name="periodicidad" class="form-select">
+                    <option value="">Todas</option>
+                    {% for val, label in periodicidades %}
+                    <option value="{{ val }}" {% if periodicidad == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-bold small text-muted mb-1">Estado</label>
+                <select name="activa" class="form-select">
+                    <option value="">Todas</option>
+                    <option value="1" {% if activa == '1' %}selected{% endif %}>Activas</option>
+                    <option value="0" {% if activa == '0' %}selected{% endif %}>Pausadas</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary">Filtrar</button>
+                <a href="{% url 'facturacion:lista_recurrentes' %}" class="btn btn-secondary">Limpiar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="card shadow-sm">
+    <div class="card-header bg-light fw-semibold d-flex justify-content-between">
+        <span>Plantillas recurrentes</span>
+        <span class="badge bg-dark">{{ total }}</span>
+    </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
@@ -57,10 +93,25 @@
                     </td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="8" class="text-center text-muted py-4">No hay plantillas recurrentes todavía.</td></tr>
+                <tr><td colspan="8" class="text-center text-muted py-4">No hay plantillas recurrentes.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+    {% if recurrentes.has_other_pages %}
+    <div class="card-footer">
+        <nav>
+            <ul class="pagination pagination-sm justify-content-center mb-0">
+                {% if recurrentes.has_previous %}
+                <li class="page-item"><a class="page-link" href="?q={{ q }}&periodicidad={{ periodicidad }}&activa={{ activa }}&page={{ recurrentes.previous_page_number }}">Anterior</a></li>
+                {% endif %}
+                <li class="page-item disabled"><span class="page-link">Página {{ recurrentes.number }} de {{ recurrentes.paginator.num_pages }}</span></li>
+                {% if recurrentes.has_next %}
+                <li class="page-item"><a class="page-link" href="?q={{ q }}&periodicidad={{ periodicidad }}&activa={{ activa }}&page={{ recurrentes.next_page_number }}">Siguiente</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
 </div>
 {% endblock %}
